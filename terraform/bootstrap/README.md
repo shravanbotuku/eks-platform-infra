@@ -7,7 +7,7 @@ Applied once per AWS account, by hand, before anything else. It creates what eve
 | S3 bucket `platform-<env>-tfstate-<account-id>` | State of every other root, as `<env>/<root>.tfstate`. Versioned, encrypted, HTTPS only, never public, protected from `terraform destroy`. Locking uses a `.tflock` file in the same bucket (no DynamoDB). |
 | GitHub OIDC provider | Lets GitHub Actions get short-lived AWS credentials. No access keys are stored anywhere. One per account, so it is created or looked up (`create_github_oidc_provider`). |
 | Role `platform-<env>-github-plan` | Pull request plans. Read-only, plus writing the lock file. Only pull requests in this repository can use it. |
-| Role `platform-<env>-github-apply` | Apply and destroy. Full access, but only jobs in the GitHub environment `<env>`, which needs a reviewer's approval. |
+| Role `platform-<env>-github-apply` | Apply and destroy. Full access, but only jobs in the GitHub environment `<env>`, which allows only `main`. |
 
 Cost: about $0 (a few KB in S3; IAM and OIDC are free).
 
@@ -37,9 +37,20 @@ default workspace.
 
 Use the outputs (`terraform output`):
 
-1. **Settings, Environments:** create `dev`, add a required reviewer, allow only the `main` branch, and add the
-   variables `AWS_APPLY_ROLE_ARN` (output `apply_role_arn`) and `TF_STATE_BUCKET` (output `state_bucket_name`).
+1. **Settings, Environments:** create `dev`, allow only the `main` branch (no required reviewer: the pull request
+   review is the approval), and add the variables `AWS_APPLY_ROLE_ARN` (output `apply_role_arn`) and `TF_STATE_BUCKET` (output `state_bucket_name`).
 2. **Settings, Secrets and variables, Actions, Variables:** add `AWS_PLAN_ROLE_ARN_DEV` (output `plan_role_arn`)
    and `TF_STATE_BUCKET_DEV`. Pull request plans run outside any environment, so they read these.
+
+## Adding qa or prod
+
+The same code serves every environment; only the account and the variables differ.
+
+1. In the account of that environment: run the commands above with `params/qa` (or `prod`).
+2. In GitHub, create the environment `qa` (main branch only) with `AWS_APPLY_ROLE_ARN` and `TF_STATE_BUCKET`,
+   and add the repository variables `AWS_PLAN_ROLE_ARN_QA` and `TF_STATE_BUCKET_QA`.
+3. Nothing else changes: pull requests now also get a `qa` plan comment, and `terraform-apply` and
+   `terraform-destroy` accept `qa`. An environment without these variables is skipped in plans and
+   refused with a clear message in apply and destroy.
 
 Role ARNs and the bucket name contain the account ID, so they live in GitHub variables, never in Git.
