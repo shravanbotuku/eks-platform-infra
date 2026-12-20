@@ -5,9 +5,6 @@ locals {
   name = "${var.project}-${var.environment}" # same name as the VPC
 }
 
-data "aws_caller_identity" "current" {}
-data "aws_partition" "current" {}
-
 data "aws_vpc" "this" {
   tags = { Name = local.name }
 }
