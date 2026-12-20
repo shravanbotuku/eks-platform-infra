@@ -38,19 +38,20 @@ default workspace.
 Use the outputs (`terraform output`):
 
 1. **Settings, Environments:** create `dev`, allow only the `main` branch (no required reviewer: the pull request
-   review is the approval), and add the variables `AWS_APPLY_ROLE_ARN` (output `apply_role_arn`) and `TF_STATE_BUCKET` (output `state_bucket_name`).
-2. **Settings, Secrets and variables, Actions, Variables:** add `AWS_PLAN_ROLE_ARN_DEV` (output `plan_role_arn`)
+   review is the approval), and add the environment secrets `AWS_APPLY_ROLE_ARN` (output `apply_role_arn`) and `TF_STATE_BUCKET` (output `state_bucket_name`).
+2. **Settings, Secrets and variables, Actions, Secrets:** add the repository secrets `AWS_PLAN_ROLE_ARN_DEV` (output `plan_role_arn`)
    and `TF_STATE_BUCKET_DEV`. Pull request plans run outside any environment, so they read these.
 
 ## Adding qa or prod
 
-The same code serves every environment; only the account and the variables differ.
+The same code serves every environment; only the account and the secrets differ.
 
 1. In the account of that environment: run the commands above with `params/qa` (or `prod`).
-2. In GitHub, create the environment `qa` (main branch only) with `AWS_APPLY_ROLE_ARN` and `TF_STATE_BUCKET`,
-   and add the repository variables `AWS_PLAN_ROLE_ARN_QA` and `TF_STATE_BUCKET_QA`.
+2. In GitHub, create the environment `qa` (main branch only) with the secrets `AWS_APPLY_ROLE_ARN` and `TF_STATE_BUCKET`,
+   and add the repository secrets `AWS_PLAN_ROLE_ARN_QA` and `TF_STATE_BUCKET_QA`.
 3. Nothing else changes: pull requests now also get a `qa` plan comment, and `terraform-apply` and
-   `terraform-destroy` accept `qa`. An environment without these variables is skipped in plans and
+   `terraform-destroy` accept `qa`. An environment without these secrets is skipped in plans and
    refused with a clear message in apply and destroy.
 
-Role ARNs and the bucket name contain the account ID, so they live in GitHub variables, never in Git.
+Role ARNs and the bucket name contain the account ID, so they live in GitHub secrets, never in Git or in variables:
+Actions prints variables in its logs, which are public for this repository, and masks secrets.

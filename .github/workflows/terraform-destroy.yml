@@ -42,7 +42,7 @@ jobs:
       ENVIRONMENT: ${{ inputs.environment }}
       ROOT: ${{ inputs.root }}
       CONFIRM: ${{ inputs.confirm }}
-      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
     permissions:
       contents: read
       id-token: write
@@ -71,10 +71,10 @@ jobs:
 
       - name: Check that the environment is set up
         env:
-          APPLY_ROLE: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          APPLY_ROLE: ${{ secrets.AWS_APPLY_ROLE_ARN }}
         run: |
           if [ -z "${APPLY_ROLE}" ] || [ -z "${TF_STATE_BUCKET}" ]; then
-            echo "The GitHub environment ${ENVIRONMENT} has no AWS_APPLY_ROLE_ARN or TF_STATE_BUCKET variable." >&2
+            echo "The GitHub environment ${ENVIRONMENT} has no AWS_APPLY_ROLE_ARN or TF_STATE_BUCKET secret." >&2
             echo "Apply terraform/bootstrap in its account and set them (see terraform/bootstrap/README.md)." >&2
             exit 1
           fi
@@ -88,7 +88,7 @@ jobs:
       - name: Log in to AWS (apply role)
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
-          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_APPLY_ROLE_ARN }}
           aws-region: us-east-1 # keep equal to region in params/<env>
           mask-aws-account-id: true # the repo is public: hide the account ID in the logs
           role-duration-seconds: 7200
