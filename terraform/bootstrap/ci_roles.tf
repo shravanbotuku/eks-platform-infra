@@ -53,7 +53,7 @@ resource "aws_iam_role_policy" "plan_state_lock" {
   policy = data.aws_iam_policy_document.plan_state_lock.json
 }
 
-# --- Apply role: changes the account, only after a reviewer approves ---
+# --- Apply role: changes the account, only from main through the apply workflow ---
 
 data "aws_iam_policy_document" "apply_trust" {
   statement {
@@ -71,7 +71,8 @@ data "aws_iam_policy_document" "apply_trust" {
     }
 
     # Only jobs in the GitHub environment named after this environment.
-    # That environment requires a reviewer's approval and allows only main.
+    # That environment allows only the main branch. It has no reviewer: the pull
+    # request review is the approval, and its plan is posted on the pull request.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
@@ -87,7 +88,7 @@ resource "aws_iam_role" "apply" {
 }
 
 # Terraform here creates VPCs, EKS, IAM roles and KMS keys, so this role has
-# full access. The reviewer approval and the trust rule above protect it.
+# full access. Review of the pull request and the trust rule above protect it.
 # Production would use a narrower policy per root and one account per environment.
 resource "aws_iam_role_policy_attachment" "apply_administrator" {
   role       = aws_iam_role.apply.name

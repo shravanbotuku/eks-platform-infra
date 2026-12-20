@@ -55,7 +55,7 @@ How they connect, with no stored credentials:
   `deploy/values-<env>.yaml` from apps (multi-source). Both repos are public, so ArgoCD needs no credentials.
 - **apps CI:** opens its digest-bump and promotion PRs in its own repo. No cross-repo writes.
 - **Least privilege:** per environment, a read-only plan role (pull requests only) and an apply role that only
-  the approved GitHub environment can use. The lab apply role has full access; production would give each root
+  jobs of the GitHub environment (main branch only) can use. The lab apply role has full access; production would give each root
   its own narrower role (the network role cannot touch EKS, the cluster role cannot touch the VPC). The apps role can only push to the apps' ECR
   repositories. The gitops repo needs no AWS role.
 - **Order:** infra (bootstrap, network, cluster, argocd), then gitops syncs, then tenants, then apps.
@@ -74,7 +74,8 @@ terraform/
   tenants/            per-app ECR, IAM role, Pod Identity, secrets path, optional RDS
                       Each root: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
                       .terraform.lock.hcl, params/{dev,qa,prod}/terraform.tfvars
-  modules/            reusable modules called by the roots (no provider or backend blocks)
+  modules/            our own reusable modules, plain aws_* resources, no registry modules
+                      (no provider or backend blocks)
     network/ eks-cluster/ karpenter/ argocd/ tenant/
 scripts/              preflight.sh, validate-all.sh, later up.sh, down.sh, teardown-check.sh
 docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
@@ -410,11 +411,13 @@ rollback.
 | Trigger | Workflow | Role |
 |---|---|---|
 | Pull request | `ci`: fmt, validate, tflint, checkov, kubeconform, kyverno test, yamllint, gitleaks | none |
-| Pull request | `terraform-plan`: full plan for each changed root, summary posted to the PR | read-only plan role |
-| Manual, approved | `terraform-apply` / `terraform-destroy` per root, gated by a GitHub environment with required reviewers | apply role, trusts only that environment |
+| Pull request | `terraform-plan`: plan for each changed root, posted as a comment on the PR | read-only plan role |
+| Manual, from `main` | `terraform-apply` / `terraform-destroy`: pick environment and root, run workflow. No approval step: the reviewed PR is the approval | apply role, trusts only the GitHub environment (main branch only) |
 | Merge in `eks-platform-apps` | per-app build: Trivy, SBOM, cosign sign, push to ECR by digest, digest-bump PR | ECR push role for that app only |
 
 - Plans are never targeted. The apply workflow applies the plan it just showed for review.
+- Every workflow takes the environment as input (`dev`, `qa`, `prod`). An environment is active once its GitHub
+  variables exist; until then it is skipped in plans and refused in apply and destroy.
 - ArgoCD deploys apps from Git. CI never talks to the cluster.
 - Local apply with the same commands is supported for people running the lab by hand.
 
@@ -606,6 +609,7 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 14. Ingress with the AWS Load Balancer Controller, no service mesh.
 15. Graviton system nodes.
 16. Three repositories: infra, gitops, apps.
+17. Own Terraform modules written as plain resources, no community registry modules.
 
 ## 17. Limits (stated in the README)
 
