@@ -4,7 +4,9 @@
 #   scripts/changed-roots.sh <base-commit> <head-commit>
 # A root counts when it has .tf files and either its own files changed, a module
 # it uses changed, or the plan/apply workflows changed (then every root is planned).
-# The bootstrap root is left out: it is applied by hand, with a local state file.
+# Two roots are left out because CI cannot run them: bootstrap is applied by hand with a
+# local state file, and argocd needs the private cluster API, which a GitHub-hosted runner
+# cannot reach (it is applied from an operator machine over the Client VPN, scripts/argocd.sh).
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -16,8 +18,8 @@ head="$2"
 
 cd "$(dirname "$0")/.."
 
-roots=(network cluster argocd tenants)
-declare -A module_root=([network]=network [eks-cluster]=cluster [karpenter]=cluster [argocd]=argocd [tenant]=tenants)
+roots=(network cluster tenants)
+declare -A module_root=([network]=network [eks-cluster]=cluster [karpenter]=cluster [tenant]=tenants)
 
 mapfile -t files < <(git diff --name-only "${base}" "${head}")
 
