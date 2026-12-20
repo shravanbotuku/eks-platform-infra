@@ -1,6 +1,6 @@
 # Architecture
 
-Status: final design, not yet built. Values are defaults for the reference environment (`lab`) and are all
+Status: final design, not yet built. Values are defaults for the `dev` environment and are all
 variables, so anyone can clone the repo and set their own. Numbers in the README come only from real runs.
 
 ## 1. Goals
@@ -20,11 +20,11 @@ variables, so anyone can clone the repo and set their own. Numbers in the README
 | # | Layer | Owner | Repo / path | State |
 |---|---|---|---|---|
 | 0 | State bucket, GitHub OIDC provider, CI roles | Terraform | infra `bootstrap/` | local, then migrated into its own bucket |
-| 1 | Network: VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, KMS | Terraform | infra `envs/<env>/network` | own key |
-| 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `envs/<env>/cluster` | own key |
-| 3 | GitOps bootstrap: ArgoCD (Helm) and the root Application | Terraform | infra `envs/<env>/gitops-bootstrap` | own key |
+| 1 | Network: VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, KMS | Terraform | infra `network/` | one key per environment |
+| 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `cluster/` | one key per environment |
+| 3 | GitOps bootstrap: ArgoCD (Helm) and the root Application | Terraform | infra `gitops-bootstrap/` | one key per environment |
 | 4 | Platform services | ArgoCD | gitops `platform/` | Git |
-| 5a | Tenancy, AWS side: per-app ECR, IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `envs/<env>/tenants` | own key |
+| 5a | Tenancy, AWS side: per-app ECR, IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `tenants/` | one key per environment |
 | 5b | Tenancy, cluster side: namespaces, quotas, NetworkPolicy, RBAC, AppProjects | ArgoCD | gitops `tenants/`, `charts/` | Git |
 | 6 | Applications: code, images, per-environment values | App teams, ArgoCD | apps | Git |
 
@@ -72,9 +72,10 @@ modules/              reusable, no provider or backend blocks
   karpenter/          controller and node IAM, interruption queue and rules, node access entry
   gitops-bootstrap/   ArgoCD Helm release and root Application
   tenant/             per-app ECR, IAM role, Pod Identity, secrets path, optional RDS, team access entry
-envs/lab/             the reference environment: network/, cluster/, gitops-bootstrap/, tenants/
-                      (each: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
-                       terraform.tfvars.example, backend.hcl.example, .terraform.lock.hcl)
+network/ cluster/     Terraform roots, written once. Each root has:
+gitops-bootstrap/       main.tf, variables.tf, outputs.tf, versions.tf, backend.tf (empty S3 backend),
+tenants/                .terraform.lock.hcl, and params/{dev,qa,prod}/terraform.tfvars
+                        (bootstrap/ is the same shape)
 scripts/              preflight.sh, up.sh, down.sh, teardown-check.sh, clone-all.sh
 docs/                 architecture.md, quickstart, adr/, runbooks/, images/
 evidence/             logs and screenshots from real runs
@@ -108,14 +109,36 @@ CODEOWNERS            each team owns its folder
 Splitting an app into its own repo later is one field in its tenant file (`repo`), after which its team's
 AppProject can be limited to that repo.
 
-- Env roots are thin: they call modules and pass variables. Adding an environment is copying `envs/lab` to
-  `envs/<name>` and editing one `terraform.tfvars`.
-- Only `*.example` files hold inputs in Git. Real `terraform.tfvars` and `backend.hcl` stay local.
+- Roots are thin: they call modules and pass variables. A root is written once; each environment is a folder
+  `params/<env>/terraform.tfvars`. Adding an environment is adding one folder per root and a few values.
+- Selecting an environment: `terraform init -backend-config="key=<env>/<root>.tfstate" ...` then
+  `terraform plan -var-file=params/<env>/terraform.tfvars`.
+- Committed params hold sizes, CIDRs and flags only. Account IDs, the operator IP and tokens come from local
+  or CI variables.
+
+### Environments
+
+`dev`, `qa` and `prod` are three complete platform instances: each has its own VPC, cluster, ArgoCD and
+state. The same image digest is promoted dev, then qa, then prod. Only `dev` is built and run for real in this
+project, and all measured evidence comes from it. `qa` and `prod` are validated, unapplied templates with
+non-overlapping address ranges (`10.0.0.0/16`, `10.1.0.0/16`, `10.2.0.0/16`), so the three can be joined later.
+Production use would also put each environment in its own AWS account (stated in Limits).
+
+| | `dev` | `qa` | `prod` |
+|---|---|---|---|
+| VPC CIDR | `10.0.0.0/16` | `10.1.0.0/16` | `10.2.0.0/16` |
+| NAT gateways | 1 | 1 | one per AZ |
+| Interface endpoints | off | off | on |
+| App nodes (Karpenter) | spot and on-demand | spot and on-demand | on-demand only |
+| Admin UIs (ArgoCD, Grafana) | external ALB, operator IP | external ALB, operator IP | internal ALB |
+| Applied in this project | yes, measured | no | no |
+- Per-environment `params/<env>/terraform.tfvars` are committed (no secrets, no account IDs). A local
+  `backend.hcl` and any `*.auto.tfvars` with personal values stay untracked.
 - Every root commits `.terraform.lock.hcl`. Modules pin provider ranges; roots pin exact versions.
 
 ## 4. Naming and tags
 
-- Name prefix: `<project>-<env>`, default `platform-lab`. Cluster name `platform-lab`.
+- Name prefix: `<project>-<env>`, for example `platform-dev`. Cluster name `platform-dev`.
 - IAM roles, KMS aliases, log groups and queues include the cluster name, so two clusters in one account never
   collide.
 - Default tags on every AWS resource: `Project`, `Environment`, `Layer`, `ManagedBy=terraform`, `Repository`.
@@ -271,8 +294,8 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   security groups selected by the cluster-unique discovery tag.
 - **Spot interruptions:** SQS queue and EventBridge rules (spot interruption, rebalance, instance state
   change) so Karpenter drains a node before AWS reclaims it.
-- **Placement by environment:** a Kyverno mutate rule sends `dev` pods to spot and `prod` pods to on-demand.
-  Teams do not configure it.
+- **Placement by environment:** the NodePool in each environment's params decides the capacity types: `dev`
+  and `qa` allow spot and on-demand, `prod` allows on-demand only. Teams do not configure it.
 
 ### Who owns what
 
@@ -292,7 +315,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 
 ### Install
 
-- Terraform (`envs/<env>/gitops-bootstrap`) installs ArgoCD with Helm (pinned chart) and creates the root
+- Terraform (`gitops-bootstrap/`) installs ArgoCD with Helm (pinned chart) and creates the root
   Application. Nothing else. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
   its own install, so it has one owner.
 - Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
@@ -322,21 +345,23 @@ CRDs, so a fresh cluster syncs in one pass.
 
 ### Tenant ApplicationSets
 
-- Git file generator over `tenants/*/*.yaml`, one entry per environment in each file. Per app and environment
-  they create:
+- Each cluster runs its own ArgoCD, so the generators are filtered to the cluster's environment. The Git file
+  generator reads `tenants/*/*.yaml` and keeps the apps whose `environments` list includes this environment.
+  Per app they create:
   - a **namespace bundle** (`charts/tenant`) in the `platform` project: namespace, labels, quota,
     LimitRange, NetworkPolicy, RoleBinding;
   - the **app** (`charts/app` from gitops with `deploy/values-<env>.yaml` from apps) in the team's project.
 - **AppProject per team:** sources only the repos named in the tenant file, destinations only that team's
-  `<app>-*` namespaces, no cluster-scoped objects, and ResourceQuota, LimitRange and NetworkPolicy denied so a
+  `<app>` namespace, no cluster-scoped objects, and ResourceQuota, LimitRange and NetworkPolicy denied so a
   team cannot loosen its own guardrails.
 
 ### Sync and promotion
 
 - Platform: automated sync, prune, self-heal. Manual changes are reverted.
 - `dev`: auto-syncs from `main`.
-- `prod`: auto-syncs, but changes only through a reviewed promotion PR that copies the verified digest from
-  `values-dev.yaml` to `values-prod.yaml`. No click-to-deploy. Rollback is reverting the PR.
+- `qa` and `prod`: auto-sync too, but change only through a reviewed promotion PR that copies the verified
+  digest from `values-dev.yaml` to `values-qa.yaml`, then to `values-prod.yaml`. No click-to-deploy.
+  Rollback is reverting the PR.
 
 ### Access
 
@@ -360,7 +385,7 @@ rollback.
 ## 9. Ingress, DNS and TLS
 
 - Two shared ALBs, external and internal (see section 5). HTTPS only, HTTP redirects to HTTPS.
-- ACM wildcard certificate for the environment's domain (`*.lab.<domain>`), DNS-validated. It persists between
+- ACM wildcard certificate for the environment's domain (`*.<env>.<domain>`), DNS-validated. It persists between
   sessions.
 - ExternalDNS with a domain filter so it can only touch that subdomain. The reference environment uses
   Cloudflare; Route 53 is a values change. The DNS token lives in Secrets Manager and reaches the cluster
@@ -399,8 +424,8 @@ The platform hosts many applications from many teams. A team onboards an app wit
 platform creates everything else.
 
 - **Tenant** = a team. A team owns one or more apps.
-- **Namespace per app per environment** (`<app>-<env>`): separate quota, network rules, access and cost per
-  app, even when one team runs both internal and external apps.
+- **Namespace per app** (named `<app>`, one per cluster): separate quota, network rules, access and cost per
+  app, even when one team runs both internal and external apps. The environment is the cluster.
 - **Exposure per app:** `external` (external ALB with WAF), `internal` (internal ALB), `private` (no load
   balancer; typical for backends).
 
@@ -411,9 +436,9 @@ platform creates everything else.
 team: team-web
 app: storefront
 exposure: external          # external | internal | private
-host: storefront             # storefront.lab.<domain>
+host: storefront             # storefront.<env>.<domain>
 port: 8080
-environments: [dev, prod]
+environments: [dev]         # platform environments this app is deployed to (dev | qa | prod)
 size: small                  # small | medium | large -> quota and default resources
 aws_access: [s3-read:assets-bucket]   # optional, mapped to a least-privilege IAM policy
 secrets: true                # gets /<env>/storefront/* in Secrets Manager
@@ -429,7 +454,7 @@ The file is validated in CI against a JSON schema before merge.
 
 | Side | Created | Owner |
 |---|---|---|
-| AWS | ECR repository (immutable tags, scan on push, lifecycle), IAM role with only the requested access, Pod Identity association, Secrets Manager path, team access entry scoped to its namespaces | Terraform, `envs/<env>/tenants` |
+| AWS | ECR repository (immutable tags, scan on push, lifecycle), IAM role with only the requested access, Pod Identity association, Secrets Manager path, team access entry scoped to its namespaces | Terraform, `tenants/` |
 | Namespace | Labels (team, app, env, exposure, cost-center), Pod Security `restricted`, ResourceQuota and LimitRange by `size`, default-deny NetworkPolicy with only needed allows (ALB, same app, DNS, monitoring), RoleBinding for the team | ArgoCD, `charts/tenant` |
 | ArgoCD | AppProject per team: only its repo as source, only its namespaces as destination, no cluster-scoped objects | ArgoCD |
 | App | `charts/app` (golden path): non-root, read-only root filesystem, probes, requests and limits, HPA, PDB, topology spread, ServiceMonitor, Ingress matched to `exposure` | ArgoCD ApplicationSet, Git file generator |
@@ -442,7 +467,7 @@ Deleting the file offboards the app: ArgoCD prunes the cluster side and Terrafor
 - Hostnames only under the platform domain.
 - Images only from the platform ECR, signed, never `:latest`.
 - Required labels on every workload (cost allocation by team and app).
-- `dev` to spot, `prod` to on-demand (mutate rule).
+- Spot versus on-demand is decided per environment by the NodePool, not by the app.
 
 ### Demo tenants
 
@@ -452,8 +477,8 @@ Deleting the file offboards the app: ArgoCD prunes the cluster side and Terrafor
 | `team-web` | `catalog-api` (backend) | private | Reachable only from `storefront`; reads a secret via External Secrets |
 | `team-ops` | `status-board` | internal | Internal ALB, VPC only |
 
-Environments `dev` and `prod` are namespaces in one cluster. Production use would put each environment in its
-own account and cluster; the env-root layout supports that (stated in Limits).
+The demo apps are deployed to `dev`, the only environment applied in this project. Promotion to `qa` and
+`prod` is shown as pull requests that change `values-qa.yaml` and `values-prod.yaml`; it is not run.
 
 ## 12a. Application deployment
 
@@ -503,14 +528,17 @@ Verified with a load test during a rollout; the measured error count goes in the
 
 ### Environments
 
-| | `dev` | `prod` |
-|---|---|---|
-| Hostname | `<app>-dev.lab.<domain>` | `<app>.lab.<domain>` |
-| Nodes | Spot | On-demand |
-| Replicas | 1 | 2+, HPA |
-| Changes | Auto-synced from bot PRs | Reviewed promotion PR, same digest |
+The environment is the cluster (see section 3). What differs per environment lives in `params/<env>` and
+`deploy/values-<env>.yaml`:
 
-An app in `dev` can only call apps in `dev`; `dev` can never reach `prod`.
+| | `dev` | `qa` | `prod` |
+|---|---|---|---|
+| Hostname | `<app>.dev.<domain>` | `<app>.qa.<domain>` | `<app>.<domain>` |
+| Nodes | Spot and on-demand | Spot and on-demand | On-demand only |
+| Replicas | 1 | 1 | 2+, HPA |
+| Changes | Auto-synced from bot PRs | Promotion PR, same digest | Promotion PR, same digest |
+
+Environments share no network: an app in one environment cannot reach another environment's cluster.
 
 ### Configuration, logs and metrics
 
@@ -574,12 +602,12 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 10. ExternalDNS with a pluggable DNS provider.
 11. Apply through an approved GitHub workflow.
 12. Signed images enforced at admission.
-13. Namespace per app per environment, onboarded by one file.
+13. One platform instance per environment (params folders), namespace per app, onboarded by one file.
 14. Ingress with the AWS Load Balancer Controller, no service mesh.
 15. Graviton system nodes.
 16. Three repositories: infra, gitops, apps.
 
 ## 17. Limits (stated in the README)
 
-Single account and one cluster for all environments; single NAT by default; no egress firewall or DNS
+Single AWS account for all environments (production would use one account per environment); only `dev` is applied; single NAT by default; no egress firewall or DNS
 filtering; no Transit Gateway or centralized egress; no service mesh or mTLS; no cluster backup or DR; lab sizing. Built to regulated controls, not certified compliant.

@@ -1,6 +1,8 @@
 # Build plan (working note)
 
-Design: `docs/architecture.md`. Three repos, built one at a time, in this order. Each step is one branch and
+Design: `docs/architecture.md`. Three repos, built one at a time, in this order. Terraform roots live once at
+the top level; each environment (`dev`, `qa`, `prod`) is a `params/<env>/terraform.tfvars` per root. Only `dev`
+is applied; `qa` and `prod` are validated templates. Each step is one branch and
 one pull request (Conventional Commits, squash-merge). A step is done when CI passes, it has been applied and
 verified for real where it touches AWS, and its docs are written.
 
@@ -8,6 +10,7 @@ verified for real where it touches AWS, and its docs are written.
 
 | Step | Branch | What |
 |---|---|---|
+| 0 | `restructure` | Roots with `params/{dev,qa,prod}`, per-environment platform design |
 | 1 | `repo-setup` | Governance files, CI quality gate (fmt, validate, tflint, checkov, gitleaks), preflight script |
 | 2 | `bootstrap` | State bucket, GitHub OIDC provider, per-root plan and apply roles |
 | 3 | `network` | VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, access-log bucket, KMS; plan and apply workflows |
