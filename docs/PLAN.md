@@ -1,0 +1,34 @@
+# Build plan (working note)
+
+Design: `docs/architecture.md`. Three repos, built one at a time, in this order. Each step is one branch and
+one pull request (Conventional Commits, squash-merge). A step is done when CI passes, it has been applied and
+verified for real where it touches AWS, and its docs are written.
+
+## eks-platform-infra (now)
+
+| Step | Branch | What |
+|---|---|---|
+| 1 | `repo-setup` | Governance files, CI quality gate (fmt, validate, tflint, checkov, gitleaks), preflight script |
+| 2 | `bootstrap` | State bucket, GitHub OIDC provider, per-root plan and apply roles |
+| 3 | `network` | VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, access-log bucket, KMS; plan and apply workflows |
+| 4 | `cluster` | EKS, access entries, add-ons, Pod Identity, Graviton system node group, Karpenter AWS side |
+| 5 | `gitops-bootstrap` | ArgoCD and the root Application (points at the gitops repo) |
+
+## eks-platform-gitops (next)
+
+Platform services in waves, Kyverno policies, tenant and app charts, tenant registry, ApplicationSets.
+
+## eks-platform-infra (back, after gitops)
+
+| Step | Branch | What |
+|---|---|---|
+| 6 | `tenants` | Tenant root: per-app ECR, IAM, Pod Identity, secrets path, RDS, team access entries |
+
+## eks-platform-apps (last)
+
+storefront, catalog-api, status-board; image pipeline; promotion flow.
+
+## Finish
+
+Operations scripts, runbooks, failure test, README and diagrams in each repo, measured results; tag v1.0.0.
+Every live session ends with teardown and `teardown-check.sh`.

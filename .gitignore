@@ -1,0 +1,55 @@
+# --- Terraform ---
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Ad-hoc variable files stay local. Per-environment files in
+# terraform/<stack>/params/ are committed on purpose: no account IDs or secrets.
+*.tfvars
+*.tfvars.json
+!terraform/*/params/**/*.tfvars
+
+# backend.tf only declares an empty S3 backend; bucket name is passed at init time.
+backend.hcl
+
+# .terraform.lock.hcl is intentionally NOT ignored (pins provider versions and hashes).
+terraform/modules/**/.terraform.lock.hcl
+
+# --- Secrets and credentials ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+credentials
+.aws/
+kubeconfig*
+*.kubeconfig
+
+# Private notes never land in this public repo.
+CLAUDE.md
+docs/private/
+*.private.md
+evidence/raw/
+
+# --- Editors / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+.claude/
