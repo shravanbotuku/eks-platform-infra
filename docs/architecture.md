@@ -337,9 +337,19 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   Application. Nothing else. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
   its own install, so it has one owner.
 - Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
-  `argocd_ha = true` switches to HA (repo-server x2+, sharded controllers, Redis HA).
-- Settings: annotation-based resource tracking, server-side apply for large CRDs, `ignoreDifferences` for
-  HPA-managed replicas, admin password in Secrets Manager.
+  `argocd_ha = true` switches to HA (two replicas of server, repo-server, ApplicationSet controller and
+  application controller, Redis HA). Dex (SSO) and notifications are off in the lab.
+- **Applied from an operator machine, not CI.** The API is private and a GitHub-hosted runner is outside the VPC,
+  so `scripts/argocd.sh` runs the plan and apply over the Client VPN (ADR 19). The plan, apply and destroy
+  workflows leave this root out; CI still validates, lints and tests it. Production would use a self-hosted
+  runner in the VPC.
+- Settings: annotation-based resource tracking (the default in ArgoCD 3), server-side apply for large CRDs on
+  the root Application, `ignoreDifferences` for HPA-managed replicas (in the gitops repo). The admin password is
+  generated inside the cluster (`argocd-initial-admin-secret`) and never enters Terraform state or Secrets Manager.
+- **Contract with gitops:** the root Application passes `environment`, `region`, `clusterName`, `vpcId`,
+  `karpenterNodeRole` and `karpenterInterruptionQueue` as chart values to `root/`, so the gitops repository holds
+  no cluster, network or account identifiers. The root Application is created only when
+  `create_root_application = true`, after the gitops repository has its root chart.
 
 ### Layout
 
@@ -631,6 +641,7 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 16. Three repositories: infra, gitops, apps.
 17. Own Terraform modules written as plain resources, no community registry modules.
 18. Private-only EKS API endpoint; operator access over Client VPN.
+19. ArgoCD is applied from an operator machine over the VPN, not by CI: a GitHub-hosted runner cannot reach the private API.
 
 ## 17. Limits (stated in the README)
 
