@@ -37,11 +37,16 @@ jobs:
       - name: Validate every root and module
         run: scripts/validate-all.sh
 
-      # Plans the module against a fake AWS provider: no account needed.
-      - name: Test the network module
+      # Plans each module that has tests against a fake AWS provider: no account needed.
+      - name: Test the modules
         run: |
-          terraform -chdir=terraform/modules/network init -backend=false -input=false
-          terraform -chdir=terraform/modules/network test
+          for dir in terraform/modules/*/; do
+            [ -d "${dir}tests" ] || continue
+            echo "::group::${dir}"
+            terraform -chdir="${dir}" init -backend=false -input=false
+            terraform -chdir="${dir}" test
+            echo "::endgroup::"
+          done
 
   tflint:
     runs-on: ubuntu-latest

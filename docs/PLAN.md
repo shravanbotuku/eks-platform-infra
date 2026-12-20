@@ -14,8 +14,13 @@ verified for real where it touches AWS, and its docs are written.
 | 1 | `repo-setup` (merged) | Governance files, CI quality gate (fmt, validate, tflint, checkov, gitleaks), preflight script |
 | 2 | `feature/bootstrap` | State bucket, GitHub OIDC provider, plan and apply roles per environment |
 | 3 | `feature/network` | VPC, subnets, NAT, S3 endpoint, flow logs, database NACL, WAF, access-log bucket, KMS; plan (PR comment), apply and destroy workflows |
-| 4 | `feature/cluster` | EKS, access entries, add-ons, Pod Identity, Graviton system node group, Karpenter AWS side |
-| 5 | `feature/argocd` | ArgoCD and the root Application (points at the gitops repo) |
+| 4 | `feature/cluster` | Private EKS 1.36, access entries, pinned add-ons, Pod Identity, Graviton system node group (2 nodes) |
+| 4b | `feature/karpenter` | Karpenter AWS side: node role and access entry, controller Pod Identity, interruption queue and EventBridge rules |
+| 5 | `feature/argocd` | ArgoCD and the root Application (points at the gitops repo). Needs a path to the private API first (see below) |
+
+The API endpoint is private, so the ArgoCD install cannot run from a GitHub-hosted runner. Client VPN, a separate
+project, gives operators `kubectl` access; how the ArgoCD install reaches the API is decided before step 5.
+The upgrade to the next Kubernetes version is its own follow-up project.
 
 ## eks-platform-gitops (next)
 
