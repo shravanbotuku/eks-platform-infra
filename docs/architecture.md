@@ -1,0 +1,585 @@
+# Architecture
+
+Status: final design, not yet built. Values are defaults for the reference environment (`lab`) and are all
+variables, so anyone can clone the repo and set their own. Numbers in the README come only from real runs.
+
+## 1. Goals
+
+- **A platform layer, not a demo cluster.** Network, cluster, compute, identity, policy, ingress, secrets,
+  observability and delivery, each with a clear owner.
+- **Clone and use.** No account IDs, domains or names hard-coded. One file of inputs per environment, a
+  preflight script, and a documented path from empty account to running app and back to empty.
+- **One owner per object.** Terraform owns AWS and the ArgoCD install. ArgoCD owns everything inside the
+  cluster after that. Nothing is managed by both.
+- **No long-lived credentials.** SSO for people, GitHub OIDC for CI, EKS Pod Identity for workloads.
+- **Secure by default, cheap by default.** Production settings are one variable away (NAT per AZ, interface
+  endpoints, larger node groups), but the defaults keep a lab session around a few dollars.
+
+## 2. Layers
+
+| # | Layer | Owner | Repo / path | State |
+|---|---|---|---|---|
+| 0 | State bucket, GitHub OIDC provider, CI roles | Terraform | infra `bootstrap/` | local, then migrated into its own bucket |
+| 1 | Network: VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, KMS | Terraform | infra `envs/<env>/network` | own key |
+| 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `envs/<env>/cluster` | own key |
+| 3 | GitOps bootstrap: ArgoCD (Helm) and the root Application | Terraform | infra `envs/<env>/gitops-bootstrap` | own key |
+| 4 | Platform services | ArgoCD | gitops `platform/` | Git |
+| 5a | Tenancy, AWS side: per-app ECR, IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `envs/<env>/tenants` | own key |
+| 5b | Tenancy, cluster side: namespaces, quotas, NetworkPolicy, RBAC, AppProjects | ArgoCD | gitops `tenants/`, `charts/` | Git |
+| 6 | Applications: code, images, per-environment values | App teams, ArgoCD | apps | Git |
+
+Both halves of layer 5 read the same onboarding files, `tenants/<team>/<app>.yaml` in the gitops repo.
+
+- **Why layer 3 is separate:** the Helm and Kubernetes providers need a running, reachable cluster at plan
+  time. Keeping them out of the cluster root means the first plan works in an empty account.
+- **How layers find each other:** data sources by name and tag (VPC by `Name`, cluster by name), not
+  `terraform_remote_state`. A layer never needs read access to another layer's state.
+- **Order:** build 0 to 5, tear down 5 to 1. Controllers that create AWS resources (load balancers, volumes,
+  Karpenter nodes) are cleaned up through Kubernetes before the cluster is destroyed.
+
+## 3. Repositories
+
+Three repositories, split by tool, owner and rate of change.
+
+| Repo | Layers | Owner | Changes |
+|---|---|---|---|
+| `eks-platform-infra` (this repo, entry point) | Cloud and cluster (Terraform) | Platform team | Rarely, reviewed plans |
+| `eks-platform-gitops` | Platform services and tenancy (ArgoCD, Helm, Kyverno) | Platform team | Weekly |
+| `eks-platform-apps` | Applications (code, CI, per-environment values) | App teams, one folder per team | Many times a day |
+
+How they connect, with no stored credentials:
+
+- **infra to gitops:** Terraform creates the ArgoCD root Application pointing at `eks-platform-gitops`.
+- **infra reads gitops:** the tenants root reads `tenants/*.yaml` from the public gitops repo at a pinned commit.
+- **gitops and apps to cluster:** each app's Application uses `charts/app` from gitops and
+  `deploy/values-<env>.yaml` from apps (multi-source). Both repos are public, so ArgoCD needs no credentials.
+- **apps CI:** opens its digest-bump and promotion PRs in its own repo. No cross-repo writes.
+- **Least privilege:** each Terraform root has its own GitHub environment and OIDC role (the network role
+  cannot touch EKS, the cluster role cannot touch the VPC). The apps role can only push to the apps' ECR
+  repositories. The gitops repo needs no AWS role.
+- **Order:** infra (bootstrap, network, cluster, gitops-bootstrap), then gitops syncs, then tenants, then apps.
+  Each README lists what it requires, what it provides, and the next repo. Each repo tags releases; the
+  quickstart lists which versions go together.
+
+### eks-platform-infra
+
+```
+.github/              workflows (ci, terraform-plan, terraform-apply, terraform-destroy), CODEOWNERS, dependabot
+bootstrap/            state bucket, GitHub OIDC provider, per-root plan and apply roles
+modules/              reusable, no provider or backend blocks
+  network/            thin wrapper on terraform-aws-modules/vpc + endpoints, flow logs, NACL, WAF
+  eks-cluster/        thin wrapper on terraform-aws-modules/eks + access entries, add-ons, Pod Identity
+  karpenter/          controller and node IAM, interruption queue and rules, node access entry
+  gitops-bootstrap/   ArgoCD Helm release and root Application
+  tenant/             per-app ECR, IAM role, Pod Identity, secrets path, optional RDS, team access entry
+envs/lab/             the reference environment: network/, cluster/, gitops-bootstrap/, tenants/
+                      (each: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
+                       terraform.tfvars.example, backend.hcl.example, .terraform.lock.hcl)
+scripts/              preflight.sh, up.sh, down.sh, teardown-check.sh, clone-all.sh
+docs/                 architecture.md, quickstart, adr/, runbooks/, images/
+evidence/             logs and screenshots from real runs
+```
+
+### eks-platform-gitops
+
+```
+root/                 root app: one Application per platform service + tenant ApplicationSets
+platform/<service>/   values.yaml; chart from upstream at a pinned version
+platform/config/      NodePools, EC2NodeClass, StorageClasses, IngressClasses, ClusterSecretStore
+policies/             Kyverno ClusterPolicies + CLI tests
+projects/             platform AppProject
+charts/tenant/        namespace bundle: labels, quota, LimitRange, NetworkPolicy, RBAC
+charts/app/           golden-path app chart
+tenants/<team>/<app>.yaml   onboarding files + JSON schema
+tenantsets/           ApplicationSets over tenants/
+docs/onboarding.md    add an app in one PR
+```
+
+### eks-platform-apps
+
+```
+<team>/<app>/
+  src/, Dockerfile, tests
+  deploy/values-dev.yaml, deploy/values-prod.yaml
+.github/workflows/    per-app build, scan, sign, push, digest-bump PR, promotion PR
+CODEOWNERS            each team owns its folder
+```
+
+Splitting an app into its own repo later is one field in its tenant file (`repo`), after which its team's
+AppProject can be limited to that repo.
+
+- Env roots are thin: they call modules and pass variables. Adding an environment is copying `envs/lab` to
+  `envs/<name>` and editing one `terraform.tfvars`.
+- Only `*.example` files hold inputs in Git. Real `terraform.tfvars` and `backend.hcl` stay local.
+- Every root commits `.terraform.lock.hcl`. Modules pin provider ranges; roots pin exact versions.
+
+## 4. Naming and tags
+
+- Name prefix: `<project>-<env>`, default `platform-lab`. Cluster name `platform-lab`.
+- IAM roles, KMS aliases, log groups and queues include the cluster name, so two clusters in one account never
+  collide.
+- Default tags on every AWS resource: `Project`, `Environment`, `Layer`, `ManagedBy=terraform`, `Repository`.
+
+## 5. Network
+
+| Item | Default | Why |
+|---|---|---|
+| VPC | `10.0.0.0/16`, 3 AZs | Room for growth; spread across failure domains |
+| Public subnets | `10.0.0.0/24`, `10.0.1.0/24`, `10.0.2.0/24` | Only ALB and NAT live here |
+| Private subnets | `10.0.16.0/20`, `10.0.32.0/20`, `10.0.48.0/20` | Nodes and pods; VPC CNI gives each pod a VPC IP, so these are large |
+| Database subnets | `10.0.4.0/24`, `10.0.5.0/24`, `10.0.6.0/24` | Reserved, no internet route |
+| Free | `10.0.64.0/18` and up | Kept for later (more subnets, custom pod networking) |
+| Kubernetes services | `172.16.0.0/16` | Set explicitly; outside the VPC range |
+| NAT | 1 gateway (`one_nat_per_az = false`) | Lab cost; production sets `true` |
+| S3 gateway endpoint | On | Free; image layers from ECR skip the NAT |
+| Interface endpoints | Off (`enable_interface_endpoints`) | ECR, STS, EC2, SQS, logs; cost per AZ, so off in the lab |
+| Flow logs | On, CloudWatch, KMS, 7 days | Audit trail at small cost |
+| Default security group | No rules | Nothing uses it by accident |
+
+Subnet tags: `kubernetes.io/role/elb=1` (public), `kubernetes.io/role/internal-elb=1` (private), and
+`karpenter.sh/discovery=<cluster>` on private subnets and the node security group. The discovery tag is
+cluster-unique, so Karpenter never picks up another cluster's subnets.
+
+### Route tables
+
+| Table | Routes | Used by |
+|---|---|---|
+| Public (1, shared) | `0.0.0.0/0` to internet gateway | External ALB, NAT gateway |
+| Private (1 per AZ) | `0.0.0.0/0` to NAT gateway; S3 prefix list to S3 endpoint | Nodes, pods, internal ALB |
+| Database (1, shared) | Local only | Reserved |
+
+### Traffic paths
+
+- **External:** internet, internet gateway, external ALB (public subnets), pods (private subnets).
+- **Internal:** a client inside the VPC (or over VPN/peering later), internal ALB (private subnets), pods.
+- **Egress:** nodes and pods, NAT gateway, internet. ECR image layers go through the S3 endpoint instead.
+- Nothing in a private or database subnet has a public IP.
+
+### Two load balancers
+
+| | External ALB | Internal ALB |
+|---|---|---|
+| Subnets / scheme | Public / `internet-facing` | Private / `internal` |
+| IngressClass | `alb-external` | `alb-internal` |
+| IngressGroup | `external` (one shared ALB) | `internal` (one shared ALB) |
+| Reachable from | Internet (optionally allowlisted CIDRs) | VPC only |
+| Workloads | External application; ArgoCD and Grafana in the lab, operator IP only | Internal application; ArgoCD and Grafana when `admin_ui_exposure = internal` |
+| DNS | Public records via ExternalDNS | Optional Route 53 private hosted zone (`enable_private_dns`), else the ALB DNS name |
+| TLS | ACM | ACM |
+
+Both ALBs are created by the AWS Load Balancer Controller from Ingress objects; Terraform creates neither.
+A Kyverno policy allows `alb-external` only in namespaces labelled `exposure=external`, so an internal service
+cannot be published by mistake. In the lab, the internal path is verified from a pod inside the cluster.
+TCP/gRPC services can use an NLB (internal or external) through a `Service` of type `LoadBalancer`;
+documented, not built.
+
+### Workload placement and exposure
+
+- **No pods or nodes in public subnets.** Public subnets hold only the external ALB and the NAT gateway. All
+  nodes (managed groups and Karpenter) launch in private subnets only.
+- The ALB uses target type `ip`: it sends traffic straight to pod IPs in the private subnets.
+- **Only the frontend is public.** It is the only workload with an `alb-external` Ingress.
+- **Backends are `ClusterIP` only.** The frontend calls them by in-cluster DNS. A backend gets an
+  `alb-internal` Ingress only if something outside the cluster but inside the VPC must call it.
+- **Databases** use a managed service (RDS, later) in the isolated database subnets. Its security group allows
+  the database port only from the backend pods' security group (Security Groups for Pods), never from the
+  internet or the whole VPC.
+- Guardrails (Kyverno): `alb-external` Ingress only in namespaces labelled `exposure=external`; Service type
+  `LoadBalancer` and `NodePort` denied unless explicitly allowed; NetworkPolicy so a backend accepts traffic
+  only from the frontend.
+
+### Edge protection and security layers
+
+- **AWS WAF** web ACL on the external ALB (`enable_waf`, on by default): AWS managed rule groups (common rule
+  set, known bad inputs, IP reputation) and a per-IP rate limit. Created by Terraform, attached by the Ingress
+  annotation `alb.ingress.kubernetes.io/wafv2-acl-arn`.
+- **TLS policy** on both ALBs: TLS 1.2 minimum, TLS 1.3 preferred (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
+  HTTP only redirects to HTTPS.
+- **ALB access logs** to an encrypted S3 bucket with public access blocked and short lifecycle expiry.
+- **Network ACL on the database subnets:** inbound only the database port from the private subnet ranges,
+  plus return traffic; everything else denied. Public and private subnets keep the default NACL; security
+  groups do the filtering there.
+- **Security group chain:**
+
+| Security group | Inbound allowed from | Port |
+|---|---|---|
+| External ALB SG | Internet (or allowlisted CIDRs) | 443, 80 (redirect) |
+| Internal ALB SG | VPC CIDR | 443, 80 (redirect) |
+| Node / pod SG | ALB SGs (app ports), cluster SG, itself | App ports, kubelet, node-to-node |
+| Backend pod SG (Security Groups for Pods) | Node / pod SG | App port |
+| Database SG | Backend pod SG only | DB port |
+
+The load balancer controller creates and links the ALB SGs; Terraform owns the node, pod and database SGs.
+
+### North-south and east-west traffic
+
+- **North-south (into the cluster):** Kubernetes Ingress with the AWS Load Balancer Controller. No in-cluster
+  ingress proxy is needed, because the ALB routes straight to pods. Gateway API is a later option with the same
+  controller.
+- **East-west (between services):** ClusterIP Services and Kubernetes NetworkPolicy, enforced by the VPC CNI.
+- **No service mesh.** A mesh adds mTLS, retries and traffic shifting between services, but also a proxy or
+  agent on every node and a second control plane to run and upgrade. For a platform this size, NetworkPolicy
+  covers isolation. Mesh and mTLS are listed in Limits as a later addition.
+
+### Created by the network layer
+
+VPC, 9 subnets, 5 route tables, internet gateway, 1 NAT gateway and its Elastic IP, S3 gateway endpoint,
+flow logs to a KMS-encrypted log group, locked default security group, database subnet NACL, WAF web ACL,
+ALB access-log bucket, and the platform KMS key used by later layers. Cost while up: about $0.045/hour for the
+NAT, about $0.01/hour for WAF, plus small log costs.
+
+### Later (not built in v1)
+
+Egress filtering (AWS Network Firewall or Route 53 Resolver DNS Firewall), multi-account hub-and-spoke with
+Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
+
+## 6. Cluster
+
+- Version: latest EKS version in standard support, set in `terraform.tfvars`, checked at build time.
+- Endpoint: private access on; public access only from `operator_cidrs` (your IP). CI does not call the API.
+- Authentication mode `API`: access entries only, no `aws-auth` ConfigMap.
+
+| Access entry | Access policy | Scope |
+|---|---|---|
+| Platform admin (SSO role) | `AmazonEKSClusterAdminPolicy` | Cluster |
+| Read-only (optional) | `AmazonEKSAdminViewPolicy` | Cluster |
+| Each team (from tenant files) | `AmazonEKSEditPolicy` | Only that team's namespaces |
+| Karpenter node role | `EC2_LINUX` entry type | Node join |
+| CI | none | CI never talks to the cluster |
+
+- Secrets envelope encryption with a cluster KMS key (rotation on).
+- Control-plane logs: api, audit, authenticator to CloudWatch, KMS-encrypted, 7-day retention in the lab.
+- EKS add-ons, versions pinned: VPC CNI (prefix delegation and network policy enabled), CoreDNS, kube-proxy,
+  EKS Pod Identity Agent, EBS CSI driver, metrics-server.
+- Pod Identity associations for VPC CNI, EBS CSI, Karpenter, Load Balancer Controller, ExternalDNS, External
+  Secrets. No IRSA.
+- Nodes: AL2023, IMDSv2 required with hop limit 1 (pods cannot reach node credentials), encrypted gp3 root.
+
+## 7. Compute
+
+| Pool | Type | Default size | Runs |
+|---|---|---|---|
+| `system` | EKS managed node group, on-demand, Graviton | 3 x `t4g.medium`, one per AZ, min 3 max 4 | ArgoCD, Karpenter, CoreDNS, Kyverno, LB Controller, ExternalDNS, External Secrets. Taint `CriticalAddonsOnly=true:NoSchedule` |
+| `general` | Karpenter NodePool | Limits: 16 vCPU, 64 GiB | All tenant apps and monitoring. arm64 and amd64, spot and on-demand |
+
+- **Why a fixed system group:** Karpenter cannot run on nodes it creates. Platform controllers get a stable,
+  tainted base; apps never land there.
+- **Karpenter controller:** 2 replicas on system nodes, PodDisruptionBudget, spread across AZs.
+- **NodePool `general`:** consolidation `WhenEmptyOrUnderutilized`, nodes expire after 7 days (regular
+  patching), disruption budget of one node at a time, small and medium instance sizes only in the lab.
+- **EC2NodeClass:** pinned AL2023 AMI alias, IMDSv2 with hop limit 1, KMS-encrypted gp3 root, subnets and
+  security groups selected by the cluster-unique discovery tag.
+- **Spot interruptions:** SQS queue and EventBridge rules (spot interruption, rebalance, instance state
+  change) so Karpenter drains a node before AWS reclaims it.
+- **Placement by environment:** a Kyverno mutate rule sends `dev` pods to spot and `prod` pods to on-demand.
+  Teams do not configure it.
+
+### Who owns what
+
+| Object | Owner |
+|---|---|
+| Cluster, system node group, EKS add-ons, access entries, IAM, Pod Identity, SQS and EventBridge | Terraform |
+| Karpenter chart, NodePool, EC2NodeClass, all other in-cluster objects | ArgoCD |
+
+### Upgrades and patching (runbook in `docs/runbooks/`)
+
+- **EKS version:** PR bumps the control plane, then the add-ons, then the system node group. Karpenter nodes
+  follow by drift.
+- **OS patches:** PR bumps the AMI version; the system group rolls one node at a time; Karpenter replaces its
+  nodes inside the disruption budget. The 7-day expiry caps how old any node can get.
+
+## 8. GitOps layer (ArgoCD)
+
+### Install
+
+- Terraform (`envs/<env>/gitops-bootstrap`) installs ArgoCD with Helm (pinned chart) and creates the root
+  Application. Nothing else. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
+  its own install, so it has one owner.
+- Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
+  `argocd_ha = true` switches to HA (repo-server x2+, sharded controllers, Redis HA).
+- Settings: annotation-based resource tracking, server-side apply for large CRDs, `ignoreDifferences` for
+  HPA-managed replicas, admin password in Secrets Manager.
+
+### Layout
+
+See section 3 for the `eks-platform-gitops` layout. Platform service Applications are multi-source: the
+upstream chart at a pinned version plus `values.yaml` from the gitops repo. App settings per environment live
+in `eks-platform-apps` at `<team>/<app>/deploy/values-<env>.yaml`.
+
+### Sync waves
+
+| Wave | Content |
+|---|---|
+| 0 | Karpenter |
+| 1 | Kyverno, External Secrets |
+| 2 | AWS Load Balancer Controller, ExternalDNS |
+| 3 | Kyverno policies, NodePools and EC2NodeClass, IngressClasses, StorageClasses (`gp3` default, `gp3-retain`), ClusterSecretStore |
+| 4 | kube-prometheus-stack |
+| 5 | Tenant ApplicationSets |
+
+Custom resources use `SkipDryRunOnMissingResource` and sit in a later wave than the chart that installs their
+CRDs, so a fresh cluster syncs in one pass.
+
+### Tenant ApplicationSets
+
+- Git file generator over `tenants/*/*.yaml`, one entry per environment in each file. Per app and environment
+  they create:
+  - a **namespace bundle** (`charts/tenant`) in the `platform` project: namespace, labels, quota,
+    LimitRange, NetworkPolicy, RoleBinding;
+  - the **app** (`charts/app` from gitops with `deploy/values-<env>.yaml` from apps) in the team's project.
+- **AppProject per team:** sources only the repos named in the tenant file, destinations only that team's
+  `<app>-*` namespaces, no cluster-scoped objects, and ResourceQuota, LimitRange and NetworkPolicy denied so a
+  team cannot loosen its own guardrails.
+
+### Sync and promotion
+
+- Platform: automated sync, prune, self-heal. Manual changes are reverted.
+- `dev`: auto-syncs from `main`.
+- `prod`: auto-syncs, but changes only through a reviewed promotion PR that copies the verified digest from
+  `values-dev.yaml` to `values-prod.yaml`. No click-to-deploy. Rollback is reverting the PR.
+
+### Access
+
+- UI on the external ALB, operator IP only (lab); internal ALB with `admin_ui_exposure = internal`.
+- RBAC: read-only by default, full access for the platform admin, each team role limited to its project.
+  Optional SSO through Dex with GitHub OAuth (`enable_argocd_sso`); the lab uses the local admin.
+- CI has no ArgoCD token. Repository is public, so no repo credentials; a private fork would use a GitHub App
+  credential from Secrets Manager via External Secrets (documented).
+
+### Recovery
+
+ArgoCD keeps no state that matters. Rebuilding the layers from Git restores the same platform and apps; the
+time is measured in the operations step.
+
+### Evidence to capture
+
+Fresh cluster to all waves Healthy (timed); a Git change syncing (timed from merge); a manual edit reverted
+by self-heal; a team Application rejected for targeting another team's namespace; a prod promotion and its
+rollback.
+
+## 9. Ingress, DNS and TLS
+
+- Two shared ALBs, external and internal (see section 5). HTTPS only, HTTP redirects to HTTPS.
+- ACM wildcard certificate for the environment's domain (`*.lab.<domain>`), DNS-validated. It persists between
+  sessions.
+- ExternalDNS with a domain filter so it can only touch that subdomain. The reference environment uses
+  Cloudflare; Route 53 is a values change. The DNS token lives in Secrets Manager and reaches the cluster
+  through External Secrets.
+- ArgoCD and Grafana are exposed over HTTPS but only to `operator_cidrs`.
+- Ingress is optional (`enable_ingress`). Without a domain, the platform still works through
+  `kubectl port-forward`, so anyone can try it without DNS.
+
+## 10. Security and policy
+
+- Kyverno `Enforce` on app namespaces: no `:latest` or untagged images, run as non-root, CPU and memory
+  requests and limits, read-only root filesystem, no privilege escalation.
+- Kyverno `verifyImages` (step 10): only images signed by this repository's CI (cosign keyless) are admitted.
+- Pod Security Standards `restricted` labels on app namespaces.
+- Default-deny NetworkPolicy in app namespaces, with explicit allows (enforced by the VPC CNI network policy
+  agent).
+- Policies are tested in CI with the Kyverno CLI before they reach the cluster.
+- KMS encryption for Secrets, EBS, CloudWatch logs and flow logs.
+
+## 11. Delivery
+
+| Trigger | Workflow | Role |
+|---|---|---|
+| Pull request | `ci`: fmt, validate, tflint, checkov, kubeconform, kyverno test, yamllint, gitleaks | none |
+| Pull request | `terraform-plan`: full plan for each changed root, summary posted to the PR | read-only plan role |
+| Manual, approved | `terraform-apply` / `terraform-destroy` per root, gated by a GitHub environment with required reviewers | apply role, trusts only that environment |
+| Merge in `eks-platform-apps` | per-app build: Trivy, SBOM, cosign sign, push to ECR by digest, digest-bump PR | ECR push role for that app only |
+
+- Plans are never targeted. The apply workflow applies the plan it just showed for review.
+- ArgoCD deploys apps from Git. CI never talks to the cluster.
+- Local apply with the same commands is supported for people running the lab by hand.
+
+## 12. Tenancy and application onboarding
+
+The platform hosts many applications from many teams. A team onboards an app with one file in one PR; the
+platform creates everything else.
+
+- **Tenant** = a team. A team owns one or more apps.
+- **Namespace per app per environment** (`<app>-<env>`): separate quota, network rules, access and cost per
+  app, even when one team runs both internal and external apps.
+- **Exposure per app:** `external` (external ALB with WAF), `internal` (internal ALB), `private` (no load
+  balancer; typical for backends).
+
+### Onboarding file
+
+```yaml
+# tenants/team-web/storefront.yaml
+team: team-web
+app: storefront
+exposure: external          # external | internal | private
+host: storefront             # storefront.lab.<domain>
+port: 8080
+environments: [dev, prod]
+size: small                  # small | medium | large -> quota and default resources
+aws_access: [s3-read:assets-bucket]   # optional, mapped to a least-privilege IAM policy
+secrets: true                # gets /<env>/storefront/* in Secrets Manager
+allow_from: []               # apps allowed to call this one (NetworkPolicy), e.g. catalog-api: [storefront]
+database: none               # none | postgres -> small RDS PostgreSQL in the database subnets
+repo: https://github.com/<owner>/eks-platform-apps   # where the app's deploy values live
+path: team-web/storefront
+```
+
+The file is validated in CI against a JSON schema before merge.
+
+### What the platform creates
+
+| Side | Created | Owner |
+|---|---|---|
+| AWS | ECR repository (immutable tags, scan on push, lifecycle), IAM role with only the requested access, Pod Identity association, Secrets Manager path, team access entry scoped to its namespaces | Terraform, `envs/<env>/tenants` |
+| Namespace | Labels (team, app, env, exposure, cost-center), Pod Security `restricted`, ResourceQuota and LimitRange by `size`, default-deny NetworkPolicy with only needed allows (ALB, same app, DNS, monitoring), RoleBinding for the team | ArgoCD, `charts/tenant` |
+| ArgoCD | AppProject per team: only its repo as source, only its namespaces as destination, no cluster-scoped objects | ArgoCD |
+| App | `charts/app` (golden path): non-root, read-only root filesystem, probes, requests and limits, HPA, PDB, topology spread, ServiceMonitor, Ingress matched to `exposure` | ArgoCD ApplicationSet, Git file generator |
+
+Deleting the file offboards the app: ArgoCD prunes the cluster side and Terraform destroys the AWS side.
+
+### Guardrails (Kyverno, tested in CI)
+
+- Ingress class must match the namespace `exposure` label; `private` apps get no load balancer.
+- Hostnames only under the platform domain.
+- Images only from the platform ECR, signed, never `:latest`.
+- Required labels on every workload (cost allocation by team and app).
+- `dev` to spot, `prod` to on-demand (mutate rule).
+
+### Demo tenants
+
+| Team | App | Exposure | Proves |
+|---|---|---|---|
+| `team-web` | `storefront` (frontend) | external | Public through WAF and the external ALB |
+| `team-web` | `catalog-api` (backend) | private | Reachable only from `storefront`; reads a secret via External Secrets |
+| `team-ops` | `status-board` | internal | Internal ALB, VPC only |
+
+Environments `dev` and `prod` are namespaces in one cluster. Production use would put each environment in its
+own account and cluster; the env-root layout supports that (stated in Limits).
+
+## 12a. Application deployment
+
+### Demo apps (Go, distroless, multi-arch)
+
+| App | Exposure | Does | Proves |
+|---|---|---|---|
+| `storefront` | external | Web page listing products fetched from `catalog-api` | WAF, external ALB, public DNS, TLS |
+| `catalog-api` | private | REST API serving products from PostgreSQL | No load balancer, callable only from `storefront`, DB in isolated subnets, secrets from Secrets Manager |
+| `status-board` | internal | Page showing platform and app health | Internal ALB, VPC only |
+
+`catalog-api` uses `database: postgres`: the tenants root creates RDS PostgreSQL (`db.t4g.micro`) in the
+database subnets, encrypted, with the master secret managed by RDS in Secrets Manager. Its security group
+allows only `catalog-api` pods (Security Groups for Pods, on supported instance types, confirmed at build
+time; fallback is the node security group plus NetworkPolicy, documented if used).
+
+### Image pipeline (per app, GitHub OIDC, no stored keys)
+
+- **Pull request:** unit tests, lint, Dockerfile lint, Trivy scan of code and dependencies.
+- **Merge:** multi-arch build (arm64, amd64), Trivy image scan failing on HIGH/CRITICAL, SBOM (Syft), push to
+  the app's ECR repo tagged with the git SHA (immutable), cosign keyless signature and SBOM attestation, then
+  a bot PR setting the new digest in `deploy/values-dev.yaml`.
+- The CI role can push only to that app's ECR repo. It cannot reach the cluster.
+
+### Golden-path chart (`charts/app`)
+
+Teams set image digest, port, replicas, environment variables and size. The chart provides:
+
+- Security context: non-root, read-only root filesystem, no privilege escalation, capabilities dropped,
+  seccomp `RuntimeDefault`.
+- Startup, readiness and liveness probes; requests and limits by `size`; HPA on CPU; PDB (min 1 available);
+  topology spread across AZs and nodes.
+- Dedicated ServiceAccount linked to the app's IAM role by Pod Identity.
+- ClusterIP Service; an Ingress only if `exposure` is not `private`, with the matching class, host,
+  certificate, IngressGroup, TLS policy, and WAF for external.
+- NetworkPolicy allows: ALB subnets (exposed apps), apps in `allow_from` (same environment only), DNS,
+  monitoring.
+- ExternalSecret for `/<env>/<app>/*` when `secrets: true`; ServiceMonitor for `/metrics`.
+
+Every default passes the Kyverno policies, so an app deployed with the chart is compliant without extra work.
+
+### Zero-downtime rollout
+
+Rolling update with `maxUnavailable: 0`, ALB pod readiness gates (a new pod gets traffic only after the ALB
+marks it healthy), and a short `preStop` delay with graceful shutdown so old pods finish in-flight requests.
+Verified with a load test during a rollout; the measured error count goes in the README.
+
+### Environments
+
+| | `dev` | `prod` |
+|---|---|---|
+| Hostname | `<app>-dev.lab.<domain>` | `<app>.lab.<domain>` |
+| Nodes | Spot | On-demand |
+| Replicas | 1 | 2+, HPA |
+| Changes | Auto-synced from bot PRs | Reviewed promotion PR, same digest |
+
+An app in `dev` can only call apps in `dev`; `dev` can never reach `prod`.
+
+### Configuration, logs and metrics
+
+Non-secret config as environment variables in `values-<env>.yaml`; secrets only in Secrets Manager, read
+through External Secrets with the app's own Pod Identity role. JSON logs to stdout, shipped to CloudWatch by
+Fluent Bit (observability step); Prometheus metrics on `/metrics`; per-app dashboard and alerts labelled with
+the owning team.
+
+### Evidence to capture
+
+Signed image deployed and unsigned image blocked; `catalog-api` refusing anything but `storefront`;
+`status-board` unreachable from the internet and reachable inside the VPC; load test across a rollout; a
+promotion PR and its rollback.
+
+## 13. Operations
+
+- `scripts/preflight.sh`: checks tools and versions, AWS identity, region, and that names are free.
+- `scripts/up.sh` / `down.sh`: run the layers in order, with teardown removing ingresses, volumes and
+  Karpenter nodes first.
+- `scripts/teardown-check.sh`: lists anything billable left (clusters, NAT gateways, load balancers, EIPs,
+  volumes, ENIs, instances) and exits non-zero if found.
+- Runbooks in `docs/runbooks/`: EKS version upgrade, add-on upgrade, break-glass access, recovering a stuck
+  ArgoCD sync.
+
+## 14. Cost (estimate, verified against current prices before any apply)
+
+| Item | Approx. per hour |
+|---|---|
+| EKS control plane | $0.10 |
+| NAT gateway (1) | $0.045 + data |
+| System nodes (3 x t4g.medium) | ~$0.10 |
+| Karpenter nodes (spot) | ~$0.02-0.05 |
+| 2 ALBs, external and internal (when ingress is on) | ~$0.045 |
+| WAF web ACL + managed rules | ~$0.01 + requests |
+| RDS PostgreSQL `db.t4g.micro` (catalog-api) | ~$0.02 |
+| **Total** | **about $0.34-0.37** |
+
+Between sessions only the state bucket and the ACM certificate remain (~$0).
+
+## 15. Diagrams (docs/images, PNG + editable SVG)
+
+1. Overview: layers and owners.
+2. Network: VPC, subnets per AZ, NAT, endpoints, security groups.
+3. Compute: system nodes vs Karpenter nodes, taints, interruption flow.
+4. Request flow: internet to frontend to backend to database; VPC client to internal app.
+5. Onboarding: one tenant file to AWS side (Terraform) and cluster side (ArgoCD).
+6. GitOps: Git, ArgoCD app-of-apps, ApplicationSets, Kyverno admission.
+7. Delivery: PR checks, OIDC roles, approval gate, digest-bump flow.
+
+## 16. ADRs (docs/adr)
+
+1. Single account and us-east-1 for the reference environment.
+2. SSO, GitHub OIDC and Pod Identity: no IAM users or keys.
+3. Community VPC and EKS modules behind thin local modules.
+4. One state per layer, S3 native locking, layers linked by data sources.
+5. Network: single NAT and no interface endpoints by default.
+6. Terraform bootstraps ArgoCD only; one owner per object.
+7. Access entries only, no `aws-auth`.
+8. Pod Identity over IRSA.
+9. Tainted system node group plus Karpenter, over Cluster Autoscaler.
+10. ExternalDNS with a pluggable DNS provider.
+11. Apply through an approved GitHub workflow.
+12. Signed images enforced at admission.
+13. Namespace per app per environment, onboarded by one file.
+14. Ingress with the AWS Load Balancer Controller, no service mesh.
+15. Graviton system nodes.
+16. Three repositories: infra, gitops, apps.
+
+## 17. Limits (stated in the README)
+
+Single account and one cluster for all environments; single NAT by default; no egress firewall or DNS
+filtering; no Transit Gateway or centralized egress; no service mesh or mTLS; no cluster backup or DR; lab sizing. Built to regulated controls, not certified compliant.
