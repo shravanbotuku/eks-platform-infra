@@ -2,6 +2,19 @@ locals {
   nat_count = var.one_nat_per_az ? length(var.azs) : 1
 }
 
+# The VPC's main route table. AWS creates it with the VPC, and any subnet without
+# its own association would fall back to it. Taking it into Terraform names it
+# and keeps it at the local route only (route = [] removes anything added by
+# hand), so a subnet that falls back to it gets no internet path. Every subnet
+# here has its own table, so nothing uses it.
+resource "aws_default_route_table" "main" {
+  default_route_table_id = aws_vpc.this.default_route_table_id
+
+  route = []
+
+  tags = { Name = "${var.name}-main-do-not-use" }
+}
+
 # NAT gateways: let private subnets reach the internet (to download images and
 # packages) without being reachable from it.
 resource "aws_eip" "nat" {

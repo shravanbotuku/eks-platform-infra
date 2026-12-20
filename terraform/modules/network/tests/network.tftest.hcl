@@ -78,6 +78,11 @@ run "shared_nat_gateway" {
     condition     = length(aws_vpc_endpoint.interface) == 0
     error_message = "No interface endpoints should exist when they are switched off."
   }
+
+  assert {
+    condition     = length(aws_default_route_table.main.route) == 0 && aws_default_route_table.main.tags["Name"] == "test-main-do-not-use"
+    error_message = "The VPC's main route table must be named and hold no routes beyond the local one."
+  }
 }
 
 run "one_nat_gateway_per_zone" {
