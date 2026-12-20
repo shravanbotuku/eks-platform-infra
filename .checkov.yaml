@@ -25,6 +25,9 @@ skip-check:
   - CKV_AWS_66  # Same as above: retention is a parameter, not a fixed value.
   - CKV2_AWS_31 # No WAF request logging: it needs a log group and costs extra; sampled requests and metrics are on.
 
+  # Cluster (terraform/modules/eks-cluster)
+  - CKV_AWS_37 # Control-plane logs are api, audit and authenticator; controllerManager and scheduler add volume and cost, and are a parameter.
+
   # State bucket (terraform/bootstrap)
   - CKV_AWS_144 # No copy in a second region: the lab is one region, and the bucket is versioned.
   - CKV_AWS_145 # S3-managed encryption, not KMS: the bucket must exist before any KMS key the other roots create.

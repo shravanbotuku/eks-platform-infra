@@ -259,8 +259,14 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 
 ## 6. Cluster
 
-- Version: latest EKS version in standard support, set in `terraform.tfvars`, checked at build time.
-- Endpoint: private access on; public access only from `operator_cidrs` (your IP). CI does not call the API.
+- Version: 1.36, one below the newest in standard support, set in `terraform.tfvars`. Upgrading to the next
+  version is a separate follow-up project. Upgrade policy `STANDARD`, so the cluster never moves to paid
+  extended support.
+- Endpoint: **private only**, no public endpoint. The API is reachable only from inside the VPC. Operators
+  run `kubectl` over Client VPN (a separate project). Terraform here calls only AWS APIs, so CI never needs
+  the Kubernetes API.
+- The CI role that creates the cluster gets no Kubernetes access (`bootstrap_cluster_creator_admin_permissions`
+  off). EKS installs no unmanaged add-ons (`bootstrap_self_managed_addons` off); all are managed and pinned.
 - Authentication mode `API`: access entries only, no `aws-auth` ConfigMap.
 
 | Access entry | Access policy | Scope |
@@ -283,7 +289,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 
 | Pool | Type | Default size | Runs |
 |---|---|---|---|
-| `system` | EKS managed node group, on-demand, Graviton | 3 x `t4g.medium`, one per AZ, min 3 max 4 | ArgoCD, Karpenter, CoreDNS, Kyverno, LB Controller, ExternalDNS, External Secrets. Taint `CriticalAddonsOnly=true:NoSchedule` |
+| `system` | EKS managed node group, on-demand, Graviton | `dev`/`qa`: 2 x `t4g.medium`, min 2 max 3. `prod`: 3, one per AZ, min 3 max 4 | ArgoCD, Karpenter, CoreDNS, Kyverno, LB Controller, ExternalDNS, External Secrets. Taint `CriticalAddonsOnly=true:NoSchedule` |
 | `general` | Karpenter NodePool | Limits: 16 vCPU, 64 GiB | All tenant apps and monitoring. arm64 and amd64, spot and on-demand |
 
 - **Why a fixed system group:** Karpenter cannot run on nodes it creates. Platform controllers get a stable,
@@ -417,7 +423,7 @@ rollback.
 
 - Plans are never targeted. The apply workflow applies the plan it just showed for review.
 - Every workflow takes the environment as input (`dev`, `qa`, `prod`). An environment is active once its GitHub
-  variables exist; until then it is skipped in plans and refused in apply and destroy.
+  secrets exist (secrets, not variables, because they contain the account ID); until then it is skipped in plans and refused in apply and destroy.
 - ArgoCD deploys apps from Git. CI never talks to the cluster.
 - Local apply with the same commands is supported for people running the lab by hand.
 
@@ -572,12 +578,12 @@ promotion PR and its rollback.
 |---|---|
 | EKS control plane | $0.10 |
 | NAT gateway (1) | $0.045 + data |
-| System nodes (3 x t4g.medium) | ~$0.10 |
+| System nodes (2 x t4g.medium) | ~$0.07 |
 | Karpenter nodes (spot) | ~$0.02-0.05 |
 | 2 ALBs, external and internal (when ingress is on) | ~$0.045 |
 | WAF web ACL + managed rules | ~$0.01 + requests |
 | RDS PostgreSQL `db.t4g.micro` (catalog-api) | ~$0.02 |
-| **Total** | **about $0.34-0.37** |
+| **Total** | **about $0.31-0.34** |
 
 Between sessions only the state bucket and the ACM certificate remain (~$0).
 
@@ -595,7 +601,7 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 
 1. Single account and us-east-1 for the reference environment.
 2. SSO, GitHub OIDC and Pod Identity: no IAM users or keys.
-3. Community VPC and EKS modules behind thin local modules.
+3. (Superseded by 17.) Community VPC and EKS modules behind thin local modules.
 4. One state per layer, S3 native locking, layers linked by data sources.
 5. Network: single NAT and no interface endpoints by default.
 6. Terraform bootstraps ArgoCD only; one owner per object.
@@ -610,6 +616,7 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 15. Graviton system nodes.
 16. Three repositories: infra, gitops, apps.
 17. Own Terraform modules written as plain resources, no community registry modules.
+18. Private-only EKS API endpoint; operator access over Client VPN.
 
 ## 17. Limits (stated in the README)
 
