@@ -39,3 +39,8 @@ variable "create_github_oidc_provider" {
   description = "true: create the GitHub OIDC provider. false: use the one the account already has (an account can have only one)."
   type        = bool
 }
+
+variable "create_spot_service_linked_role" {
+  description = "true: create the EC2 spot service-linked role. false: the account already has it (an account can have only one)."
+  type        = bool
+}

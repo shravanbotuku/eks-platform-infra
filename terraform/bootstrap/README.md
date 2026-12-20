@@ -7,6 +7,7 @@ Applied once per AWS account, by hand, before anything else. It creates what eve
 | S3 bucket `platform-<env>-tfstate-<account-id>` | State of every other root, as `<env>/<root>.tfstate`. Versioned, encrypted, HTTPS only, never public, protected from `terraform destroy`. Locking uses a `.tflock` file in the same bucket (no DynamoDB). |
 | GitHub OIDC provider | Lets GitHub Actions get short-lived AWS credentials. No access keys are stored anywhere. One per account, so it is created or looked up (`create_github_oidc_provider`). |
 | Role `platform-<env>-github-plan` | Pull request plans. Read-only, plus writing the lock file. Only pull requests in this repository can use it. |
+| Service-linked role `AWSServiceRoleForEC2Spot` | Lets EC2 launch spot instances, which Karpenter needs. One per account, so it is created only when `create_spot_service_linked_role` is true. |
 | Role `platform-<env>-github-apply` | Apply and destroy. Full access, but only jobs in the GitHub environment `<env>`, which allows only `main`. |
 
 Cost: about $0 (a few KB in S3; IAM and OIDC are free).
