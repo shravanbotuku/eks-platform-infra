@@ -19,7 +19,7 @@ variables, so anyone can clone the repo and set their own. Numbers in the README
 
 | # | Layer | Owner | Repo / path | State |
 |---|---|---|---|---|
-| 0 | State bucket, GitHub OIDC provider, CI roles | Terraform | infra `terraform/bootstrap/` | local, then migrated into its own bucket |
+| 0 | State bucket, GitHub OIDC provider, CI roles | Terraform | infra `terraform/bootstrap/` | local file (it creates the bucket) |
 | 1 | Network: VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, KMS | Terraform | infra `terraform/network/` | one key per environment |
 | 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `terraform/cluster/` | one key per environment |
 | 3 | ArgoCD: Helm install and the root Application | Terraform | infra `terraform/argocd/` | one key per environment |
@@ -54,8 +54,9 @@ How they connect, with no stored credentials:
 - **gitops and apps to cluster:** each app's Application uses `charts/app` from gitops and
   `deploy/values-<env>.yaml` from apps (multi-source). Both repos are public, so ArgoCD needs no credentials.
 - **apps CI:** opens its digest-bump and promotion PRs in its own repo. No cross-repo writes.
-- **Least privilege:** each Terraform root has its own GitHub environment and OIDC role (the network role
-  cannot touch EKS, the cluster role cannot touch the VPC). The apps role can only push to the apps' ECR
+- **Least privilege:** per environment, a read-only plan role (pull requests only) and an apply role that only
+  the approved GitHub environment can use. The lab apply role has full access; production would give each root
+  its own narrower role (the network role cannot touch EKS, the cluster role cannot touch the VPC). The apps role can only push to the apps' ECR
   repositories. The gitops repo needs no AWS role.
 - **Order:** infra (bootstrap, network, cluster, argocd), then gitops syncs, then tenants, then apps.
   Each README lists what it requires, what it provides, and the next repo. Each repo tags releases; the
