@@ -27,6 +27,11 @@ The upgrade to the next Kubernetes version is its own follow-up project.
 
 Platform services in waves, Kyverno policies, tenant and app charts, tenant registry, ApplicationSets.
 
+Admin access to ArgoCD comes with it: the AWS Load Balancer Controller, ExternalDNS and External Secrets in the
+gitops repo, their Pod Identity roles and the ACM certificate in this repo, then the internal ALB at
+`argocd.shravanbotuku.dev` over the VPN and GitHub login through Dex. The DNS provider scope for ExternalDNS is
+decided first (see docs/architecture.md, section 9).
+
 ## eks-platform-infra (back, after gitops)
 
 | Step | Branch | What |

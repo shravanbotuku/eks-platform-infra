@@ -131,7 +131,7 @@ Production use would also put each environment in its own AWS account (stated in
 | NAT gateways | 1 | 1 | one per AZ |
 | Interface endpoints | off | off | on |
 | App nodes (Karpenter) | spot and on-demand | spot and on-demand | on-demand only |
-| Admin UIs (ArgoCD, Grafana) | external ALB, operator IP | external ALB, operator IP | internal ALB |
+| Admin UIs (ArgoCD, Grafana) | internal ALB, over the Client VPN | internal ALB, over the Client VPN | internal ALB |
 | Applied in this project | yes, measured | no | no |
 - Per-environment `params/<env>/terraform.tfvars` are committed (no secrets, no account IDs). A local
   `backend.hcl` and any `*.auto.tfvars` with personal values stay untracked.
@@ -187,7 +187,7 @@ cluster-unique, so Karpenter never picks up another cluster's subnets.
 | IngressClass | `alb-external` | `alb-internal` |
 | IngressGroup | `external` (one shared ALB) | `internal` (one shared ALB) |
 | Reachable from | Internet (optionally allowlisted CIDRs) | VPC only |
-| Workloads | External application; ArgoCD and Grafana in the lab, operator IP only | Internal application; ArgoCD and Grafana when `admin_ui_exposure = internal` |
+| Workloads | External application; ArgoCD and Grafana only when `admin_ui_exposure = external` (operator IP only, for clones without a VPN) | Internal application; ArgoCD and Grafana by default (`admin_ui_exposure = internal`), reached over the Client VPN |
 | DNS | Public records via ExternalDNS | Optional Route 53 private hosted zone (`enable_private_dns`), else the ALB DNS name |
 | TLS | ACM | ACM |
 
@@ -393,9 +393,15 @@ CRDs, so a fresh cluster syncs in one pass.
 
 ### Access
 
-- UI on the external ALB, operator IP only (lab); internal ALB with `admin_ui_exposure = internal`.
+- UI on the internal ALB at `argocd.shravanbotuku.dev`, reachable only over the Client VPN (the default,
+  `admin_ui_exposure = internal`). `admin_ui_exposure = external` puts it on the external ALB, operator IP only,
+  for clones that have no VPN. Until the ingress exists, `kubectl port-forward` works (see `terraform/argocd/README.md`).
+- Sign-in with GitHub through Dex (`enable_argocd_sso`): a GitHub OAuth App whose client secret lives in Secrets
+  Manager and reaches the cluster through External Secrets. The account is personal, so there is no organization
+  to restrict sign-in to. Anyone with a GitHub account can authenticate to Dex but gets no permissions: the
+  default RBAC policy is empty and only the platform admin's GitHub user is granted admin. The local admin
+  account stays as a break-glass login.
 - RBAC: read-only by default, full access for the platform admin, each team role limited to its project.
-  Optional SSO through Dex with GitHub OAuth (`enable_argocd_sso`); the lab uses the local admin.
 - CI has no ArgoCD token. Repository is public, so no repo credentials; a private fork would use a GitHub App
   credential from Secrets Manager via External Secrets (documented).
 
@@ -418,7 +424,14 @@ rollback.
 - ExternalDNS with a domain filter so it can only touch that subdomain. The reference environment uses
   Cloudflare; Route 53 is a values change. The DNS token lives in Secrets Manager and reaches the cluster
   through External Secrets.
-- ArgoCD and Grafana are exposed over HTTPS but only to `operator_cidrs`.
+- **Open, decided in the gitops step:** the agreed ArgoCD name is `argocd.shravanbotuku.dev`, a flat name under
+  the apex domain, not `argocd.<env>.<domain>`. A Cloudflare API token is scoped to a whole zone, not to single
+  records, so ExternalDNS holding one could change every record of that domain, including the personal website.
+  Options: a delegated sub-zone in Route 53 for the platform (ExternalDNS gets an IAM role scoped to that zone
+  through Pod Identity, no stored token), or a Cloudflare token with a strict domain filter and TXT ownership
+  records. The certificate then covers the chosen names instead of a wildcard per environment.
+- ArgoCD and Grafana are exposed over HTTPS on the internal ALB, reachable over the Client VPN. With
+  `admin_ui_exposure = external` they are limited to `operator_cidrs` instead.
 - Ingress is optional (`enable_ingress`). Without a domain, the platform still works through
   `kubectl port-forward`, so anyone can try it without DNS.
 
