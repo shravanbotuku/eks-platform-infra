@@ -19,12 +19,12 @@ variables, so anyone can clone the repo and set their own. Numbers in the README
 
 | # | Layer | Owner | Repo / path | State |
 |---|---|---|---|---|
-| 0 | State bucket, GitHub OIDC provider, CI roles | Terraform | infra `bootstrap/` | local, then migrated into its own bucket |
-| 1 | Network: VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, KMS | Terraform | infra `network/` | one key per environment |
-| 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `cluster/` | one key per environment |
-| 3 | GitOps bootstrap: ArgoCD (Helm) and the root Application | Terraform | infra `gitops-bootstrap/` | one key per environment |
+| 0 | State bucket, GitHub OIDC provider, CI roles | Terraform | infra `terraform/bootstrap/` | local, then migrated into its own bucket |
+| 1 | Network: VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, KMS | Terraform | infra `terraform/network/` | one key per environment |
+| 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `terraform/cluster/` | one key per environment |
+| 3 | ArgoCD: Helm install and the root Application | Terraform | infra `terraform/argocd/` | one key per environment |
 | 4 | Platform services | ArgoCD | gitops `platform/` | Git |
-| 5a | Tenancy, AWS side: per-app ECR, IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `tenants/` | one key per environment |
+| 5a | Tenancy, AWS side: per-app ECR, IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `terraform/tenants/` | one key per environment |
 | 5b | Tenancy, cluster side: namespaces, quotas, NetworkPolicy, RBAC, AppProjects | ArgoCD | gitops `tenants/`, `charts/` | Git |
 | 6 | Applications: code, images, per-environment values | App teams, ArgoCD | apps | Git |
 
@@ -57,7 +57,7 @@ How they connect, with no stored credentials:
 - **Least privilege:** each Terraform root has its own GitHub environment and OIDC role (the network role
   cannot touch EKS, the cluster role cannot touch the VPC). The apps role can only push to the apps' ECR
   repositories. The gitops repo needs no AWS role.
-- **Order:** infra (bootstrap, network, cluster, gitops-bootstrap), then gitops syncs, then tenants, then apps.
+- **Order:** infra (bootstrap, network, cluster, argocd), then gitops syncs, then tenants, then apps.
   Each README lists what it requires, what it provides, and the next repo. Each repo tags releases; the
   quickstart lists which versions go together.
 
@@ -65,19 +65,18 @@ How they connect, with no stored credentials:
 
 ```
 .github/              workflows (ci, terraform-plan, terraform-apply, terraform-destroy), CODEOWNERS, dependabot
-bootstrap/            state bucket, GitHub OIDC provider, per-root plan and apply roles
-modules/              reusable, no provider or backend blocks
-  network/            thin wrapper on terraform-aws-modules/vpc + endpoints, flow logs, NACL, WAF
-  eks-cluster/        thin wrapper on terraform-aws-modules/eks + access entries, add-ons, Pod Identity
-  karpenter/          controller and node IAM, interruption queue and rules, node access entry
-  gitops-bootstrap/   ArgoCD Helm release and root Application
-  tenant/             per-app ECR, IAM role, Pod Identity, secrets path, optional RDS, team access entry
-network/ cluster/     Terraform roots, written once. Each root has:
-gitops-bootstrap/       main.tf, variables.tf, outputs.tf, versions.tf, backend.tf (empty S3 backend),
-tenants/                .terraform.lock.hcl, and params/{dev,qa,prod}/terraform.tfvars
-                        (bootstrap/ is the same shape)
-scripts/              preflight.sh, up.sh, down.sh, teardown-check.sh, clone-all.sh
-docs/                 architecture.md, quickstart, adr/, runbooks/, images/
+terraform/
+  bootstrap/          state bucket, GitHub OIDC provider, plan and apply roles
+  network/            VPC, subnets, NAT, endpoints, flow logs, NACL, WAF
+  cluster/            EKS, node groups, access entries, add-ons, Karpenter AWS side
+  argocd/             ArgoCD Helm install and the root Application
+  tenants/            per-app ECR, IAM role, Pod Identity, secrets path, optional RDS
+                      Each root: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
+                      .terraform.lock.hcl, params/{dev,qa,prod}/terraform.tfvars
+  modules/            reusable modules called by the roots (no provider or backend blocks)
+    network/ eks-cluster/ karpenter/ argocd/ tenant/
+scripts/              preflight.sh, validate-all.sh, later up.sh, down.sh, teardown-check.sh
+docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
 evidence/             logs and screenshots from real runs
 ```
 
@@ -315,7 +314,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 
 ### Install
 
-- Terraform (`gitops-bootstrap/`) installs ArgoCD with Helm (pinned chart) and creates the root
+- Terraform (`terraform/argocd/`) installs ArgoCD with Helm (pinned chart) and creates the root
   Application. Nothing else. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
   its own install, so it has one owner.
 - Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
