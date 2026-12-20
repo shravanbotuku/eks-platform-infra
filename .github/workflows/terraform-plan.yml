@@ -96,6 +96,7 @@ jobs:
         with:
           role-to-assume: ${{ vars[matrix.role_var] }}
           aws-region: us-east-1 # keep equal to region in params/<env>
+          mask-aws-account-id: true # the repo is public: hide the account ID in the logs
 
       - name: Terraform init
         run: |
@@ -111,6 +112,9 @@ jobs:
           terraform plan -input=false -no-color \
             -var-file="params/${ENVIRONMENT}/terraform.tfvars" -out=tfplan
           terraform show -no-color tfplan > plan.txt
+          # Log masking does not cover the summary or the PR comment, so replace it here.
+          account_id="$(aws sts get-caller-identity --query Account --output text)"
+          sed -i "s/${account_id}/<account-id>/g" plan.txt
 
       - name: Add the plan to the job summary
         if: always()
