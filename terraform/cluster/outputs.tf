@@ -27,3 +27,18 @@ output "kms_key_arn" {
   description = "Cluster KMS key."
   value       = module.eks.kms_key_arn
 }
+
+output "karpenter_node_role_name" {
+  description = "Role for Karpenter-created nodes (the EC2NodeClass `role`)."
+  value       = module.karpenter.node_role_name
+}
+
+output "karpenter_interruption_queue_name" {
+  description = "Interruption queue (the chart's `settings.interruptionQueue`)."
+  value       = module.karpenter.interruption_queue_name
+}
+
+output "karpenter_controller_role_arn" {
+  description = "Role of the Karpenter controller pod."
+  value       = module.karpenter.controller_role_arn
+}

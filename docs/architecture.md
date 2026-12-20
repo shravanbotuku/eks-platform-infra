@@ -301,6 +301,11 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   security groups selected by the cluster-unique discovery tag.
 - **Spot interruptions:** SQS queue and EventBridge rules (spot interruption, rebalance, instance state
   change) so Karpenter drains a node before AWS reclaims it.
+- **Karpenter AWS side (Terraform, `modules/karpenter`):** a node role for the nodes it creates (same three
+  policies as the system nodes, no CNI policy) with an `EC2_LINUX` access entry; a controller role bound to
+  `kube-system/karpenter` by Pod Identity, with five scoped policies (EC2 changes only on resources tagged
+  for this cluster, `PassRole` only for the node role); the interruption queue and its five EventBridge
+  rules; and the `karpenter.sh/discovery` tag on the cluster security group. The chart's namespace and service account must match.
 - **Placement by environment:** the NodePool in each environment's params decides the capacity types: `dev`
   and `qa` allow spot and on-demand, `prod` allows on-demand only. Teams do not configure it.
 

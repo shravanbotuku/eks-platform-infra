@@ -18,3 +18,16 @@ module "eks" {
   node_max_size        = var.node_max_size
   node_disk_size       = var.node_disk_size
 }
+
+# The AWS side of Karpenter. The controller and its NodePool are installed later
+# by ArgoCD; they use the role, the queue and the discovery tag created here.
+module "karpenter" {
+  source = "../modules/karpenter"
+
+  name                      = local.name
+  cluster_security_group_id = module.eks.cluster_security_group_id
+
+  # The node group must exist first: the controller needs somewhere to run, and
+  # the access entry needs a working cluster.
+  depends_on = [module.eks]
+}
