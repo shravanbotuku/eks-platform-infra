@@ -290,7 +290,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 | Pool | Type | Default size | Runs |
 |---|---|---|---|
 | `system` | EKS managed node group, on-demand, Graviton | `dev`/`qa`: 2 x `t4g.medium`, min 2 max 3. `prod`: 3, one per AZ, min 3 max 4 | ArgoCD, Karpenter, CoreDNS, Kyverno, LB Controller, ExternalDNS, External Secrets. Taint `CriticalAddonsOnly=true:NoSchedule` |
-| `general` | Karpenter NodePool | Limits: 16 vCPU, 64 GiB | All tenant apps and monitoring. arm64 and amd64, spot and on-demand |
+| `general` | Karpenter NodePool | Limits: 8 vCPU, 32 GiB in the lab (below the account vCPU quotas) | All tenant apps and monitoring. arm64 and amd64, spot and on-demand |
 
 - **Why a fixed system group:** Karpenter cannot run on nodes it creates. Platform controllers get a stable,
   tainted base; apps never land there.
@@ -299,8 +299,19 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   patching), disruption budget of one node at a time, small and medium instance sizes only in the lab.
 - **EC2NodeClass:** pinned AL2023 AMI alias, IMDSv2 with hop limit 1, KMS-encrypted gp3 root, subnets and
   security groups selected by the cluster-unique discovery tag.
+- **vCPU quotas come first:** EC2 limits running vCPUs per account, separately for on-demand and for spot
+  (standard families). A new account often starts at 8 of each, and the system nodes already use 4 on-demand.
+  The NodePool limit stays below the quotas, or launches fail with `VcpuLimitExceeded`. Raise the quotas in
+  Service Quotas before raising the limit.
+- **Spot service-linked role:** EC2 needs `AWSServiceRoleForEC2Spot` before the first spot launch in an
+  account. Karpenter may not create IAM roles, so `terraform/bootstrap` creates it once and keeps it.
 - **Spot interruptions:** SQS queue and EventBridge rules (spot interruption, rebalance, instance state
   change) so Karpenter drains a node before AWS reclaims it.
+- **Karpenter AWS side (Terraform, `modules/karpenter`):** a node role for the nodes it creates (same three
+  policies as the system nodes, no CNI policy) with an `EC2_LINUX` access entry; a controller role bound to
+  `kube-system/karpenter` by Pod Identity, with five scoped policies (EC2 changes only on resources tagged
+  for this cluster, `PassRole` only for the node role); the interruption queue and its five EventBridge
+  rules; and the `karpenter.sh/discovery` tag on the cluster security group. The chart's namespace and service account must match.
 - **Placement by environment:** the NodePool in each environment's params decides the capacity types: `dev`
   and `qa` allow spot and on-demand, `prod` allows on-demand only. Teams do not configure it.
 
@@ -566,9 +577,12 @@ promotion PR and its rollback.
 
 - `scripts/preflight.sh`: checks tools and versions, AWS identity, region, and that names are free.
 - `scripts/up.sh` / `down.sh`: run the layers in order, with teardown removing ingresses, volumes and
-  Karpenter nodes first.
+  Karpenter nodes first. Karpenter creates instances, launch templates and instance profiles that are not in
+  Terraform state: delete the NodePools and wait for those nodes to go before destroying the `cluster` root,
+  or they keep running and the `network` destroy fails on their network interfaces.
 - `scripts/teardown-check.sh`: lists anything billable left (clusters, NAT gateways, load balancers, EIPs,
-  volumes, ENIs, instances) and exits non-zero if found.
+  volumes, ENIs, instances, and instance profiles or launch templates tagged for the cluster) and exits
+  non-zero if found.
 - Runbooks in `docs/runbooks/`: EKS version upgrade, add-on upgrade, break-glass access, recovering a stuck
   ArgoCD sync.
 
