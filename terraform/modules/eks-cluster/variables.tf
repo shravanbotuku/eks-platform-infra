@@ -24,7 +24,7 @@ variable "subnet_ids" {
 }
 
 variable "admin_role_arns" {
-  description = "IAM roles that get cluster admin through an access entry. Give role ARNs without a path."
+  description = "IAM roles that get cluster admin through an access entry. Give the full role ARN, including its path."
   type        = list(string)
 }
 

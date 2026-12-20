@@ -40,9 +40,8 @@ data "aws_iam_roles" "admin" {
 }
 
 locals {
-  # Access entries for Identity Center roles take the ARN without its path.
-  admin_role_arns = [
-    for role in data.aws_iam_roles.admin.names :
-    "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/${role}"
-  ]
+  # The full role ARN, path included (.../role/aws-reserved/sso.amazonaws.com/...).
+  # EKS checks that a role exists at the ARN it is given, so a path-less ARN is
+  # rejected as an invalid principal. (A first apply failed on exactly this.)
+  admin_role_arns = tolist(data.aws_iam_roles.admin.arns)
 }
