@@ -13,11 +13,11 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-# Ad-hoc variable files stay local. Per-environment files in
-# terraform/<stack>/params/ are committed on purpose: no account IDs or secrets.
+# Ad-hoc variable files stay local. The per-environment files in terraform/<root>/params/<env>/
+# are committed on purpose: they hold sizes, CIDRs and flags, never account IDs or secrets.
 *.tfvars
 *.tfvars.json
-!terraform/*/params/**/*.tfvars
+!terraform/*/params/*/terraform.tfvars
 
 # backend.tf only declares an empty S3 backend; bucket name is passed at init time.
 backend.hcl

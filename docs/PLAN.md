@@ -1,6 +1,8 @@
 # Build plan (working note)
 
-Design: `docs/architecture.md`. Three repos, built one at a time, in this order. Each step is one branch and
+Design: `docs/architecture.md`. Three repos, built one at a time, in this order. All Terraform lives under `terraform/`:
+one root per layer; each environment (`dev`, `qa`, `prod`) is a `params/<env>/terraform.tfvars` per root. Only `dev`
+is applied; `qa` and `prod` are validated templates. Each step is one branch and
 one pull request (Conventional Commits, squash-merge). A step is done when CI passes, it has been applied and
 verified for real where it touches AWS, and its docs are written.
 
@@ -8,11 +10,12 @@ verified for real where it touches AWS, and its docs are written.
 
 | Step | Branch | What |
 |---|---|---|
-| 1 | `repo-setup` | Governance files, CI quality gate (fmt, validate, tflint, checkov, gitleaks), preflight script |
-| 2 | `bootstrap` | State bucket, GitHub OIDC provider, per-root plan and apply roles |
-| 3 | `network` | VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, access-log bucket, KMS; plan and apply workflows |
-| 4 | `cluster` | EKS, access entries, add-ons, Pod Identity, Graviton system node group, Karpenter AWS side |
-| 5 | `gitops-bootstrap` | ArgoCD and the root Application (points at the gitops repo) |
+| 0 | `feature/restructure` | `terraform/` folder, roots with `params/{dev,qa,prod}`, per-environment design |
+| 1 | `repo-setup` (merged) | Governance files, CI quality gate (fmt, validate, tflint, checkov, gitleaks), preflight script |
+| 2 | `feature/bootstrap` | State bucket, GitHub OIDC provider, per-root plan and apply roles |
+| 3 | `feature/network` | VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, access-log bucket, KMS; plan and apply workflows |
+| 4 | `feature/cluster` | EKS, access entries, add-ons, Pod Identity, Graviton system node group, Karpenter AWS side |
+| 5 | `feature/argocd` | ArgoCD and the root Application (points at the gitops repo) |
 
 ## eks-platform-gitops (next)
 
@@ -22,7 +25,7 @@ Platform services in waves, Kyverno policies, tenant and app charts, tenant regi
 
 | Step | Branch | What |
 |---|---|---|
-| 6 | `tenants` | Tenant root: per-app ECR, IAM, Pod Identity, secrets path, RDS, team access entries |
+| 6 | `feature/tenants` | Tenant root: per-app ECR, IAM, Pod Identity, secrets path, RDS, team access entries |
 
 ## eks-platform-apps (last)
 

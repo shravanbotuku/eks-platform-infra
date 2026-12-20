@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # A directory counts if it holds at least one .tf file.
-mapfile -t dirs < <(find bootstrap envs modules -name '*.tf' -not -path '*/.terraform/*' -exec dirname {} \; 2>/dev/null | sort -u)
+mapfile -t dirs < <(find terraform -name '*.tf' -not -path '*/.terraform/*' -exec dirname {} \; 2>/dev/null | sort -u)
 
 if [ "${#dirs[@]}" -eq 0 ]; then
   echo "No Terraform code yet, nothing to validate."
