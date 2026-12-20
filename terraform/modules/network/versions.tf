@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 6.28" # lowest version the VPC module supports; the root pins the exact one
+      version = ">= 6.0" # the root pins the exact version
     }
   }
 }

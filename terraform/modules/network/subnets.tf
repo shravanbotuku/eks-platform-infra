@@ -1,0 +1,56 @@
+# Public subnets: only load balancers and NAT gateways live here.
+resource "aws_subnet" "public" {
+  count = length(var.azs)
+
+  vpc_id            = aws_vpc.this.id
+  cidr_block        = var.public_subnets[count.index]
+  availability_zone = var.azs[count.index]
+
+  # Nothing here gets a public IP automatically.
+  map_public_ip_on_launch = false
+
+  tags = {
+    Name                     = "${var.name}-public-${var.azs[count.index]}"
+    Tier                     = "public"
+    "kubernetes.io/role/elb" = "1" # the load balancer controller puts the external ALB here
+  }
+}
+
+# Private subnets: nodes, pods and the internal load balancer. Internet access only through NAT.
+resource "aws_subnet" "private" {
+  count = length(var.azs)
+
+  vpc_id            = aws_vpc.this.id
+  cidr_block        = var.private_subnets[count.index]
+  availability_zone = var.azs[count.index]
+
+  tags = {
+    Name                              = "${var.name}-private-${var.azs[count.index]}"
+    Tier                              = "private"
+    "kubernetes.io/role/internal-elb" = "1"      # the internal ALB goes here
+    "karpenter.sh/discovery"          = var.name # unique per cluster, so Karpenter finds only these
+  }
+}
+
+# Database subnets: no route to the internet at all.
+resource "aws_subnet" "database" {
+  count = length(var.azs)
+
+  vpc_id            = aws_vpc.this.id
+  cidr_block        = var.database_subnets[count.index]
+  availability_zone = var.azs[count.index]
+
+  tags = {
+    Name = "${var.name}-database-${var.azs[count.index]}"
+    Tier = "database"
+  }
+}
+
+# Ready for RDS in the tenants layer.
+resource "aws_db_subnet_group" "this" {
+  name        = var.name
+  description = "Database subnets of ${var.name}"
+  subnet_ids  = aws_subnet.database[*].id
+
+  tags = { Name = var.name }
+}

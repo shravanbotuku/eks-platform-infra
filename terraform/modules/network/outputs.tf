@@ -1,36 +1,36 @@
 output "vpc_id" {
   description = "VPC ID."
-  value       = module.vpc.vpc_id
+  value       = aws_vpc.this.id
 }
 
 output "vpc_cidr" {
   description = "VPC address range."
-  value       = module.vpc.vpc_cidr_block
+  value       = aws_vpc.this.cidr_block
 }
 
 output "public_subnet_ids" {
   description = "Public subnets (load balancers, NAT)."
-  value       = module.vpc.public_subnets
+  value       = aws_subnet.public[*].id
 }
 
 output "private_subnet_ids" {
   description = "Private subnets (nodes, pods, internal load balancer)."
-  value       = module.vpc.private_subnets
+  value       = aws_subnet.private[*].id
 }
 
 output "database_subnet_ids" {
   description = "Isolated database subnets."
-  value       = module.vpc.database_subnets
+  value       = aws_subnet.database[*].id
 }
 
 output "database_subnet_group_name" {
   description = "RDS subnet group over the database subnets."
-  value       = module.vpc.database_subnet_group_name
+  value       = aws_db_subnet_group.this.name
 }
 
 output "nat_public_ips" {
   description = "Public IPs of the NAT gateways (outbound traffic of the platform)."
-  value       = module.vpc.nat_public_ips
+  value       = aws_eip.nat[*].public_ip
 }
 
 output "kms_key_arn" {

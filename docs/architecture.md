@@ -74,7 +74,8 @@ terraform/
   tenants/            per-app ECR, IAM role, Pod Identity, secrets path, optional RDS
                       Each root: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
                       .terraform.lock.hcl, params/{dev,qa,prod}/terraform.tfvars
-  modules/            reusable modules called by the roots (no provider or backend blocks)
+  modules/            our own reusable modules, plain aws_* resources, no registry modules
+                      (no provider or backend blocks)
     network/ eks-cluster/ karpenter/ argocd/ tenant/
 scripts/              preflight.sh, validate-all.sh, later up.sh, down.sh, teardown-check.sh
 docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
@@ -608,6 +609,7 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 14. Ingress with the AWS Load Balancer Controller, no service mesh.
 15. Graviton system nodes.
 16. Three repositories: infra, gitops, apps.
+17. Own Terraform modules written as plain resources, no community registry modules.
 
 ## 17. Limits (stated in the README)
 

@@ -74,7 +74,8 @@ jobs:
           APPLY_ROLE: ${{ vars.AWS_APPLY_ROLE_ARN }}
         run: |
           if [ -z "${APPLY_ROLE}" ] || [ -z "${TF_STATE_BUCKET}" ]; then
-            echo "The GitHub environment ${ENVIRONMENT} has no AWS_APPLY_ROLE_ARN or TF_STATE_BUCKET variable. Apply terraform/bootstrap in its account and set them (see terraform/bootstrap/README.md)." >&2
+            echo "The GitHub environment ${ENVIRONMENT} has no AWS_APPLY_ROLE_ARN or TF_STATE_BUCKET variable." >&2
+            echo "Apply terraform/bootstrap in its account and set them (see terraform/bootstrap/README.md)." >&2
             exit 1
           fi
 

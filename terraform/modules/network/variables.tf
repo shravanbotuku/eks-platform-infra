@@ -6,6 +6,11 @@ variable "name" {
 variable "vpc_cidr" {
   description = "VPC address range. Must not overlap with other environments, so they can be connected later."
   type        = string
+
+  validation {
+    condition     = can(cidrhost(var.vpc_cidr, 0))
+    error_message = "vpc_cidr must be a valid CIDR range."
+  }
 }
 
 variable "azs" {
@@ -16,16 +21,31 @@ variable "azs" {
 variable "public_subnets" {
   description = "Public subnets, one per zone. Only load balancers and NAT gateways live here."
   type        = list(string)
+
+  validation {
+    condition     = length(var.public_subnets) == length(var.azs)
+    error_message = "public_subnets needs one range per availability zone."
+  }
 }
 
 variable "private_subnets" {
   description = "Private subnets, one per zone. Nodes and pods; every pod gets an IP from here, so they are large."
   type        = list(string)
+
+  validation {
+    condition     = length(var.private_subnets) == length(var.azs)
+    error_message = "private_subnets needs one range per availability zone."
+  }
 }
 
 variable "database_subnets" {
   description = "Isolated database subnets, one per zone. No route to the internet."
   type        = list(string)
+
+  validation {
+    condition     = length(var.database_subnets) == length(var.azs)
+    error_message = "database_subnets needs one range per availability zone."
+  }
 }
 
 variable "one_nat_per_az" {
