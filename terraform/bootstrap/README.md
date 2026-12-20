@@ -1,0 +1,45 @@
+# bootstrap
+
+Applied once per AWS account, by hand, before anything else. It creates what every other root needs:
+
+| Resource | Purpose |
+|---|---|
+| S3 bucket `platform-<env>-tfstate-<account-id>` | State of every other root, as `<env>/<root>.tfstate`. Versioned, encrypted, HTTPS only, never public, protected from `terraform destroy`. Locking uses a `.tflock` file in the same bucket (no DynamoDB). |
+| GitHub OIDC provider | Lets GitHub Actions get short-lived AWS credentials. No access keys are stored anywhere. One per account, so it is created or looked up (`create_github_oidc_provider`). |
+| Role `platform-<env>-github-plan` | Pull request plans. Read-only, plus writing the lock file. Only pull requests in this repository can use it. |
+| Role `platform-<env>-github-apply` | Apply and destroy. Full access, but only jobs in the GitHub environment `<env>`, which needs a reviewer's approval. |
+
+Cost: about $0 (a few KB in S3; IAM and OIDC are free).
+
+## Why its state is local
+
+This root creates the bucket that holds all other state, so it cannot keep its own state there before the bucket
+exists. Its state stays in a local file. Keep that file safe; if it is lost, the resources still exist and can be
+brought back with `terraform import`.
+
+## Use
+
+Log in to the account with an AWS profile, then from this folder (dev shown):
+
+```powershell
+$env:AWS_PROFILE = "<profile>"
+terraform init
+terraform plan  -var-file=params/dev/terraform.tfvars -out=bootstrap.tfplan
+terraform apply bootstrap.tfplan
+```
+
+`params/qa` and `params/prod` are for separate accounts (one per environment). They are validated but not applied
+in this project. To use them, run the same commands in that account in a separate workspace:
+`terraform workspace select -or-create qa`, so each account keeps its own local state file. `dev` uses the
+default workspace.
+
+## After apply: GitHub settings
+
+Use the outputs (`terraform output`):
+
+1. **Settings, Environments:** create `dev`, add a required reviewer, allow only the `main` branch, and add the
+   variables `AWS_APPLY_ROLE_ARN` (output `apply_role_arn`) and `TF_STATE_BUCKET` (output `state_bucket_name`).
+2. **Settings, Secrets and variables, Actions, Variables:** add `AWS_PLAN_ROLE_ARN_DEV` (output `plan_role_arn`)
+   and `TF_STATE_BUCKET_DEV`. Pull request plans run outside any environment, so they read these.
+
+Role ARNs and the bucket name contain the account ID, so they live in GitHub variables, never in Git.

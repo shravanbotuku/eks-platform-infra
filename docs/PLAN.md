@@ -12,7 +12,7 @@ verified for real where it touches AWS, and its docs are written.
 |---|---|---|
 | 0 | `feature/restructure` | `terraform/` folder, roots with `params/{dev,qa,prod}`, per-environment design |
 | 1 | `repo-setup` (merged) | Governance files, CI quality gate (fmt, validate, tflint, checkov, gitleaks), preflight script |
-| 2 | `feature/bootstrap` | State bucket, GitHub OIDC provider, per-root plan and apply roles |
+| 2 | `feature/bootstrap` | State bucket, GitHub OIDC provider, plan and apply roles per environment |
 | 3 | `feature/network` | VPC, subnets, NAT, endpoints, flow logs, NACL, WAF, access-log bucket, KMS; plan and apply workflows |
 | 4 | `feature/cluster` | EKS, access entries, add-ons, Pod Identity, Graviton system node group, Karpenter AWS side |
 | 5 | `feature/argocd` | ArgoCD and the root Application (points at the gitops repo) |
