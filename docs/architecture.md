@@ -24,7 +24,8 @@ variables, so anyone can clone the repo and set their own. Numbers in the README
 | 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `terraform/cluster/` | one key per environment |
 | 3 | ArgoCD: Helm install and the root Application | Terraform | infra `terraform/argocd/` | one key per environment |
 | 4 | Platform services | ArgoCD | gitops `platform/` | Git |
-| 5a | Tenancy, AWS side: per-app ECR, IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `terraform/tenants/` | one key per environment |
+| 5a | Tenancy, AWS side: per-app IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `terraform/tenants/` | one key per environment |
+| 5r | Image registry: one ECR repository and one GitHub push role per service (ADR 21) | Terraform | infra `terraform/registry/` | one key, owned by dev |
 | 5b | Tenancy, cluster side: namespaces, quotas, NetworkPolicy, RBAC, AppProjects | ArgoCD | gitops `tenants/`, `charts/` | Git |
 | 6 | Applications: code, images, per-environment values | App teams, ArgoCD | apps | Git |
 
@@ -71,12 +72,13 @@ terraform/
   network/            VPC, subnets, NAT, endpoints, flow logs, NACL, WAF
   cluster/            EKS, node groups, access entries, add-ons, Karpenter AWS side
   argocd/             ArgoCD Helm install and the root Application
-  tenants/            per-app ECR, IAM role, Pod Identity, secrets path, optional RDS
+  registry/           one ECR repository and one GitHub push role per service (account-wide, dev only)
+  tenants/            per-app IAM role, Pod Identity, secrets path, optional RDS
                       Each root: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
                       .terraform.lock.hcl, params/{dev,qa,prod}/terraform.tfvars
   modules/            our own reusable modules, plain aws_* resources, no registry modules
                       (no provider or backend blocks)
-    network/ eks-cluster/ karpenter/ argocd/ tenant/
+    network/ eks-cluster/ karpenter/ argocd/ service-registry/ tenant/
 scripts/              preflight.sh, validate-all.sh, later up.sh, down.sh, teardown-check.sh
 docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
 evidence/             logs and screenshots from real runs
@@ -501,7 +503,8 @@ The file is validated in CI against a JSON schema before merge.
 
 | Side | Created | Owner |
 |---|---|---|
-| AWS | ECR repository (immutable tags, scan on push, lifecycle), IAM role with only the requested access, Pod Identity association, Secrets Manager path, team access entry scoped to its namespaces | Terraform, `tenants/` |
+| AWS | ECR repository per service (immutable tags, scan on push, lifecycle) and its GitHub push role | Terraform, `registry/` |
+| AWS | IAM role with only the requested access, Pod Identity association, Secrets Manager path, team access entry scoped to its namespaces | Terraform, `tenants/` |
 | Namespace | Labels (team, app, env, exposure, cost-center), Pod Security `restricted`, ResourceQuota and LimitRange by `size`, default-deny NetworkPolicy with only needed allows (ALB, same app, DNS, monitoring), RoleBinding for the team | ArgoCD, `charts/tenant` |
 | ArgoCD | AppProject per team: only its repo as source, only its namespaces as destination, no cluster-scoped objects | ArgoCD |
 | App | `charts/app` (golden path): non-root, read-only root filesystem, probes, requests and limits, HPA, PDB, topology spread, ServiceMonitor, Ingress matched to `exposure` | ArgoCD ApplicationSet, Git file generator |
@@ -661,6 +664,9 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 19. ArgoCD is applied from an operator machine over the VPN, not by CI: a GitHub-hosted runner cannot reach the private API.
 20. The internal ALB gets dedicated subnets with no nodes or pods, so network rules can allow the load balancer by
     source range without allowing every pod.
+21. Image repositories (each named after its service repository) and their GitHub push roles live in their own `registry` root, not in `tenants`: ECR names
+    are account-wide, one image is promoted from dev to prod by digest, and the images survive a teardown of the
+    environments. Each push role trusts one service repository's main branch and pushes only to its own repository.
 
 ## 17. Limits (stated in the README)
 
