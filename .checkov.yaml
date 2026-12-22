@@ -37,3 +37,12 @@ skip-check:
   # DNS zone (terraform/modules/dns-zone)
   - CKV2_AWS_38 # No DNSSEC signing: it needs a paid KMS key and a second manual record at the parent domain.
   - CKV2_AWS_39 # No DNS query logging: it adds a log group and cost, and the zone holds only lab names.
+
+  # Database (terraform/modules/postgres-database)
+  - CKV_AWS_157 # A standby is a parameter: off in the lab (it doubles the price), on in the production params.
+  - CKV_AWS_293 # Deletion protection is a parameter: off in the lab, which is destroyed every session, on in the production params.
+  - CKV_AWS_118 # No enhanced monitoring: it needs a role and extra logs; the standard metrics are on.
+  - CKV_AWS_353 # No Performance Insights: more than one small database needs.
+  - CKV2_AWS_30 # Statements are not logged on purpose: they could contain personal data. Connections are.
+  - CKV_AWS_149 # The secret uses the AWS managed key; IAM decides who reads it, and no extra key access is needed.
+  - CKV2_AWS_57 # No automatic rotation: it needs a Lambda function in the VPC. Raise admin_password_version to change the only password.

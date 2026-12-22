@@ -18,8 +18,8 @@ head="$2"
 
 cd "$(dirname "$0")/.."
 
-roots=(network cluster registry dns tenants)
-declare -A module_root=([network]=network [eks-cluster]=cluster [karpenter]=cluster [service-registry]=registry [dns-zone]=dns [tenant]=tenants)
+roots=(network cluster database registry dns tenants)
+declare -A module_root=([network]=network [eks-cluster]=cluster [karpenter]=cluster [addon-roles]=cluster [postgres-database]=database [service-registry]=registry [dns-zone]=dns [tenant]=tenants)
 
 mapfile -t files < <(git diff --name-only "${base}" "${head}")
 

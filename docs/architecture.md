@@ -24,9 +24,10 @@ variables, so anyone can clone the repo and set their own. Numbers in the README
 | 2 | Cluster: EKS, node groups, access entries, EKS add-ons, Pod Identity, Karpenter AWS side | Terraform | infra `terraform/cluster/` | one key per environment |
 | 3 | ArgoCD: Helm install and the root Application | Terraform | infra `terraform/argocd/` | one key per environment |
 | 4 | Platform services | ArgoCD | gitops `platform/` | Git |
-| 5a | Tenancy, AWS side: per-app IAM role, Pod Identity, secrets path, RDS, team access | Terraform | infra `terraform/tenants/` | one key per environment |
+| 5a | Tenancy, AWS side: per-app IAM role, Pod Identity, secrets path, team access | Terraform | infra `terraform/tenants/` | one key per environment |
 | 5r | Image registry: one ECR repository and one GitHub push role per service (ADR 21) | Terraform | infra `terraform/registry/` | one key, owned by dev |
 | 5d | DNS zone and wildcard certificate (ADR 22) | Terraform | infra `terraform/dns/` | one key per environment, kept between rebuilds |
+| 5s | Database: PostgreSQL for loan-review and its logins (ADR 23) | Terraform | infra `terraform/database/` | one key per environment |
 | 5b | Tenancy, cluster side: namespaces, quotas, NetworkPolicy, RBAC, AppProjects | ArgoCD | gitops `tenants/`, `charts/` | Git |
 | 6 | Applications: code, images, per-environment values | App teams, ArgoCD | apps | Git |
 
@@ -75,12 +76,14 @@ terraform/
   argocd/             ArgoCD Helm install and the root Application
   registry/           one ECR repository and one GitHub push role per service (account-wide, dev only)
   dns/                Route 53 zone and wildcard certificate of the environment, kept between rebuilds
-  tenants/            per-app IAM role, Pod Identity, secrets path, optional RDS
+  database/           PostgreSQL for loan-review, one login per service
+  tenants/            per-app IAM role, Pod Identity, secrets path
                       Each root: main.tf, variables.tf, outputs.tf, versions.tf, backend.tf,
                       .terraform.lock.hcl, params/{dev,qa,prod}/terraform.tfvars
   modules/            our own reusable modules, plain aws_* resources, no registry modules
                       (no provider or backend blocks)
-    network/ eks-cluster/ karpenter/ argocd/ service-registry/ dns-zone/ tenant/
+    network/ eks-cluster/ karpenter/ argocd/ addon-roles/ service-registry/ dns-zone/
+    postgres-database/ tenant/
 scripts/              preflight.sh, validate-all.sh, check-names.sh, teardown-check.sh, later up.sh, down.sh
 docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
 evidence/             logs and screenshots from real runs
@@ -233,9 +236,10 @@ documented, not built.
 - **Only the frontend is public.** It is the only workload with an `alb-external` Ingress.
 - **Backends are `ClusterIP` only.** The frontend calls them by in-cluster DNS. A backend gets an
   `alb-internal` Ingress only if something outside the cluster but inside the VPC must call it.
-- **Databases** use a managed service (RDS, later) in the isolated database subnets. Its security group allows
-  the database port only from the backend pods' security group (Security Groups for Pods), never from the
-  internet or the whole VPC.
+- **Databases** use a managed service (RDS) in the isolated database subnets. The security group allows the
+  database port only from the cluster's own security group and, where switched on, the Client VPN's, never from an
+  address range. NetworkPolicy then decides which pods may connect. Security Groups for Pods would do this per pod,
+  but AWS does not support them on `t4g` nodes (ADR 23).
 - Guardrails (Kyverno): `alb-external` Ingress only in namespaces labelled `exposure=external`; Service type
   `LoadBalancer` and `NodePort` denied unless explicitly allowed; NetworkPolicy so a backend accepts traffic
   only from the frontend.
@@ -258,8 +262,7 @@ documented, not built.
 | External ALB SG | Internet (or allowlisted CIDRs) | 443, 80 (redirect) |
 | Internal ALB SG | VPC CIDR | 443, 80 (redirect) |
 | Node / pod SG | ALB SGs (app ports), cluster SG, itself | App ports, kubelet, node-to-node |
-| Backend pod SG (Security Groups for Pods) | Node / pod SG | App port |
-| Database SG | Backend pod SG only | DB port |
+| Database SG | Cluster SG (nodes and pods), Client VPN SG (administrators, dev) | DB port |
 
 The load balancer controller creates and links the ALB SGs; Terraform owns the node, pod and database SGs.
 
@@ -562,10 +565,10 @@ The demo apps are deployed to `dev`, the only environment applied in this projec
 | `catalog-api` | private | REST API serving products from PostgreSQL | No load balancer, callable only from `storefront`, DB in isolated subnets, secrets from Secrets Manager |
 | `status-board` | internal | Page showing platform and app health | Internal ALB, VPC only |
 
-`catalog-api` uses `database: postgres`: the tenants root creates RDS PostgreSQL (`db.t4g.micro`) in the
-database subnets, encrypted, with the master secret managed by RDS in Secrets Manager. Its security group
-allows only `catalog-api` pods (Security Groups for Pods, on supported instance types, confirmed at build
-time; fallback is the node security group plus NetworkPolicy, documented if used).
+The `database` root creates RDS PostgreSQL (`db.t4g.micro`) for loan-review in the database subnets, encrypted, with
+IAM sign-in: each service (`api`, `audit`) has its own service account and IAM role, and no password. Database
+administrators sign in with their AWS SSO role over the Client VPN. The only password is the emergency
+administrator's, in Secrets Manager and never in the Terraform state.
 
 ### Image pipeline (per app, GitHub OIDC, no stored keys)
 
@@ -649,7 +652,7 @@ promotion PR and its rollback.
 | Karpenter nodes (spot) | ~$0.02-0.05 |
 | 2 ALBs, external and internal (when ingress is on) | ~$0.045 |
 | WAF web ACL + managed rules | ~$0.01 + requests |
-| RDS PostgreSQL `db.t4g.micro` (catalog-api) | ~$0.02 |
+| RDS PostgreSQL `db.t4g.micro` for loan-review, with disk, key and secret | ~$0.021 |
 | **Total** | **about $0.31-0.34** |
 
 Between sessions only the state bucket, the image registry (a few cents) and the DNS zone with its certificate
@@ -694,6 +697,10 @@ Between sessions only the state bucket, the image registry (a few cents) and the
 22. Each environment publishes its names in its own Route 53 zone, a sub-domain delegated once with an NS record, in
     its own `dns` root that is kept between rebuilds: a new zone gets new name servers, so destroying it would mean
     repeating the manual delegation. ExternalDNS can edit only that zone and no DNS token is stored.
+23. The database has its own `database` root and accepts connections from the cluster's security group, with NetworkPolicy
+    choosing the pods: Security Groups for Pods do not work on `t4g` nodes. Services sign in with IAM through Pod
+    Identity (15-minute tokens, one role per service) instead of stored passwords, and administrators do the same over
+    the VPN. The one remaining password is a write-only value, so it never enters the Terraform state.
 
 ## 17. Limits (stated in the README)
 
