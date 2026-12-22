@@ -59,3 +59,8 @@ variable "argocd_admin_github_user_id" {
   description = "Numeric GitHub user ID that signs in to ArgoCD as admin. null: no GitHub login."
   type        = string
 }
+
+variable "enable_waf" {
+  description = "Attach the web firewall to the external load balancer. Same value as in the network root, which creates it."
+  type        = bool
+}

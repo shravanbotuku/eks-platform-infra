@@ -16,8 +16,8 @@ module "argocd" {
 
   # What this cluster tells the gitops repository about itself. The gitops chart
   # fills the Karpenter, load balancer and storage settings from these, so it
-  # holds no cluster, network or account identifiers. The account ID is not
-  # passed: charts that need it can read it from the cluster.
+  # holds no cluster, network or account identifiers. Three values below contain
+  # the account ID: they exist only in the cluster and the state, never in Git.
   root_values = merge({
     environment                = var.environment
     region                     = var.region
@@ -25,6 +25,17 @@ module "argocd" {
     vpcId                      = data.aws_vpc.platform.id
     karpenterNodeRole          = data.aws_iam_role.karpenter_node.name
     karpenterInterruptionQueue = data.aws_sqs_queue.karpenter_interruption.name
+
+    # Where the application images are. The deploy repositories hold only the name.
+    imageRegistry = local.image_registry
+
+    # The web firewall of the external load balancer (empty: none) and the bucket
+    # both load balancers write their access logs to.
+    webAclArn        = join("", data.aws_wafv2_web_acl.external[*].arn)
+    accessLogsBucket = data.aws_s3_bucket.alb_logs.bucket
+
+    # Whether to fetch the GitHub login secret for ArgoCD.
+    argocdGithubLogin = local.dns_zone_name != null && var.argocd_admin_github_user_id != null
 
     # The branch or tag every child Application follows, the same as the root's own.
     gitopsRevision = var.gitops_revision

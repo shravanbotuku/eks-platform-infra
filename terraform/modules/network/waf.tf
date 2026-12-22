@@ -1,5 +1,5 @@
 # Web application firewall for the external load balancer. Terraform creates it;
-# the Ingress of the external application attaches it by its ARN.
+# the gitops repository attaches it to the alb-external ingress class by its ARN.
 resource "aws_wafv2_web_acl" "external" {
   count = var.enable_waf ? 1 : 0
 
