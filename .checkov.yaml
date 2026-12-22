@@ -44,5 +44,5 @@ skip-check:
   - CKV_AWS_118 # No enhanced monitoring: it needs a role and extra logs; the standard metrics are on.
   - CKV_AWS_353 # No Performance Insights: more than one small database needs.
   - CKV2_AWS_30 # Statements are not logged on purpose: they could contain personal data. Connections are.
-  - CKV_AWS_149 # The secret uses the AWS managed key; IAM decides who reads it, and External Secrets needs no extra key access.
-  - CKV2_AWS_57 # No automatic rotation: it needs a Lambda function in the VPC. The administrator is the only password; raising admin_password_version changes it.
+  - CKV_AWS_149 # The secret uses the AWS managed key; IAM decides who reads it, and no extra key access is needed.
+  - CKV2_AWS_57 # No automatic rotation: it needs a Lambda function in the VPC. Raise admin_password_version to change the only password.
