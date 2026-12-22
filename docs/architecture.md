@@ -568,7 +568,7 @@ time; fallback is the node security group plus NetworkPolicy, documented if used
 
 - **Pull request:** unit tests, lint, Dockerfile lint, Trivy scan of code and dependencies.
 - **Merge:** multi-arch build (arm64, amd64), Trivy image scan failing on HIGH/CRITICAL, SBOM (Syft), push to
-  the app's ECR repo tagged with the git SHA (immutable), cosign keyless signature and SBOM attestation, then
+  the app's ECR repo tagged `git-<commit>` (immutable), cosign keyless signature and SBOM attestation, then
   a bot PR setting the new digest in `deploy/values-dev.yaml`.
 - The CI role can push only to that app's ECR repo. It cannot reach the cluster.
 

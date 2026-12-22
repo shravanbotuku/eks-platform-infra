@@ -18,8 +18,8 @@ variables {
     "app-one-web" = { github_repository = "owner@1/app-one-web@11" }
     "app-two-api" = { github_repository = "owner@1/app-two-api@22" }
   }
-  images_to_keep = 10
-  force_delete   = false
+  releases_to_keep = 10
+  force_delete     = false
 }
 
 run "repositories_are_immutable_scanned_and_encrypted" {
@@ -45,9 +45,19 @@ run "repositories_are_immutable_scanned_and_encrypted" {
     error_message = "Repositories must be encrypted with KMS."
   }
 
+}
+
+run "lifecycle_counts_releases_not_single_images" {
+  command = plan
+
   assert {
-    condition     = jsondecode(aws_ecr_lifecycle_policy.service["app-one-web"].policy).rules[0].selection.countNumber == 10
-    error_message = "The lifecycle rule must keep the configured number of images."
+    condition     = jsondecode(aws_ecr_lifecycle_policy.service["app-one-web"].policy).rules[0].selection.countNumber == 10 && jsondecode(aws_ecr_lifecycle_policy.service["app-one-web"].policy).rules[0].selection.tagPatternList == ["git-*"]
+    error_message = "Rule 1 must keep the configured number of release tags."
+  }
+
+  assert {
+    condition     = jsondecode(aws_ecr_lifecycle_policy.service["app-one-web"].policy).rules[1].selection.tagStatus == "untagged"
+    error_message = "Rule 2 must clear only untagged images."
   }
 }
 

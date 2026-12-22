@@ -14,5 +14,5 @@ services = {
   "loan-review-audit"            = { github_repository = "shravanbotuku@358654615/loan-review-audit@1505654386" }
 }
 
-images_to_keep = 10    # per repository; older images are deleted
-force_delete   = false # a destroy stops if images are left, so they are not lost by accident
+releases_to_keep = 10    # releases per repository; older ones are deleted
+force_delete     = false # a destroy stops if images are left, so they are not lost by accident

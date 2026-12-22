@@ -26,7 +26,7 @@ Terraform rejects a name that differs.
 ## What each repository gets
 
 - Immutable tags, basic scan on every push, encryption with the AWS-managed ECR key.
-- A lifecycle rule that keeps the newest `images_to_keep` images.
+- Lifecycle rules that keep the newest `releases_to_keep` releases (tags `git-<commit>`) and clear leftover untagged images.
 
 ## What each push role can do
 
@@ -65,7 +65,7 @@ Least privilege: each pipeline gets only the access its own job needs.
    "loan-portal-notifications-api" = { github_repository = "<owner>@<owner-id>/loan-portal-notifications-api@<repo-id>" }
    ```
 
-4. Raise a PR, merge it and apply (below). Terraform adds the ECR repository, its lifecycle rule and its
+4. Raise a PR, merge it and apply (below). Terraform adds the ECR repository, its lifecycle rules and its
    push role; the existing ones do not change.
 5. Put the new `push_role_arns` value in the service repository's `AWS_PUSH_ROLE_ARN` secret.
 
@@ -86,5 +86,5 @@ contain the account ID, so they go in secrets, never in files.
 
 ## Cost
 
-ECR storage is about $0.10 per GB-month; with 10 small images per repository this stays well under $1 a
+ECR storage is about $0.10 per GB-month; with 10 small releases per repository this stays well under $1 a
 month. Basic scanning, the repositories and the IAM roles are free.

@@ -30,8 +30,8 @@ variable "services" {
   }))
 }
 
-variable "images_to_keep" {
-  description = "How many images each repository keeps."
+variable "releases_to_keep" {
+  description = "How many releases (git-<commit> tags) each repository keeps."
   type        = number
 }
 
