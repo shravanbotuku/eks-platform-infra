@@ -3,11 +3,12 @@ module "network" {
 
   name = "${var.project}-${var.environment}" # also the EKS cluster name
 
-  vpc_cidr         = var.vpc_cidr
-  azs              = var.azs
-  public_subnets   = var.public_subnets
-  private_subnets  = var.private_subnets
-  database_subnets = var.database_subnets
+  vpc_cidr            = var.vpc_cidr
+  azs                 = var.azs
+  public_subnets      = var.public_subnets
+  private_subnets     = var.private_subnets
+  internal_lb_subnets = var.internal_lb_subnets
+  database_subnets    = var.database_subnets
 
   one_nat_per_az             = var.one_nat_per_az
   enable_interface_endpoints = var.enable_interface_endpoints

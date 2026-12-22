@@ -36,6 +36,7 @@ variables {
   azs                        = ["us-east-1a", "us-east-1b", "us-east-1c"]
   public_subnets             = ["10.0.0.0/24", "10.0.1.0/24", "10.0.2.0/24"]
   private_subnets            = ["10.0.16.0/20", "10.0.32.0/20", "10.0.48.0/20"]
+  internal_lb_subnets        = ["10.0.8.0/26", "10.0.8.64/26", "10.0.8.128/26"]
   database_subnets           = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
   one_nat_per_az             = false
   enable_interface_endpoints = false
@@ -83,6 +84,40 @@ run "shared_nat_gateway" {
     condition     = length(aws_default_route_table.main.route) == 0 && aws_default_route_table.main.tags["Name"] == "test-main-do-not-use"
     error_message = "The VPC's main route table must be named and hold no routes beyond the local one."
   }
+}
+
+run "internal_load_balancer_has_its_own_subnets" {
+  command = plan
+
+  assert {
+    condition     = length(aws_subnet.internal_lb) == 3 && alltrue([for s in aws_subnet.internal_lb : s.tags["kubernetes.io/role/internal-elb"] == "1"])
+    error_message = "Each zone needs one internal load balancer subnet with the internal-elb role tag."
+  }
+
+  assert {
+    condition     = alltrue([for s in aws_subnet.private : !contains(keys(s.tags), "kubernetes.io/role/internal-elb")])
+    error_message = "The private subnets hold the pods and must not be offered to the internal load balancer."
+  }
+
+  assert {
+    condition     = alltrue([for s in aws_subnet.internal_lb : !contains(keys(s.tags), "karpenter.sh/discovery")])
+    error_message = "Karpenter must not place nodes in the internal load balancer subnets."
+  }
+
+  assert {
+    condition     = length(aws_route_table_association.internal_lb) == 3
+    error_message = "The internal load balancer subnets need their own local-only route table."
+  }
+}
+
+run "rejects_an_internal_lb_subnet_smaller_than_27" {
+  command = plan
+
+  variables {
+    internal_lb_subnets = ["10.0.8.0/28", "10.0.8.64/26", "10.0.8.128/26"]
+  }
+
+  expect_failures = [var.internal_lb_subnets]
 }
 
 run "one_nat_gateway_per_zone" {

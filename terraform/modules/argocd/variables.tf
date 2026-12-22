@@ -46,6 +46,6 @@ variable "root_path" {
 }
 
 variable "root_values" {
-  description = "Values given to the root chart: what the cluster provides to the gitops repository."
-  type        = map(string)
+  description = "Values given to the root chart: what the cluster provides to the gitops repository. Strings, plus nested objects such as the load balancer ranges."
+  type        = any
 }

@@ -83,6 +83,22 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private[count.index].id
 }
 
+# Internal load balancer route table: only the local route. The internal ALB
+# answers clients inside the VPC and over the VPN and needs no internet path;
+# access logs are written by the load balancer service, not through this subnet.
+resource "aws_route_table" "internal_lb" {
+  vpc_id = aws_vpc.this.id
+
+  tags = { Name = "${var.name}-internal-lb" }
+}
+
+resource "aws_route_table_association" "internal_lb" {
+  count = length(var.azs)
+
+  subnet_id      = aws_subnet.internal_lb[count.index].id
+  route_table_id = aws_route_table.internal_lb.id
+}
+
 # Database route table: only the local route that every VPC route table has.
 resource "aws_route_table" "database" {
   vpc_id = aws_vpc.this.id

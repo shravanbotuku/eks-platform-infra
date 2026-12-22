@@ -151,6 +151,7 @@ Production use would also put each environment in its own AWS account (stated in
 | VPC | `10.0.0.0/16`, 3 AZs | Room for growth; spread across failure domains |
 | Public subnets | `10.0.0.0/24`, `10.0.1.0/24`, `10.0.2.0/24` | Only ALB and NAT live here |
 | Private subnets | `10.0.16.0/20`, `10.0.32.0/20`, `10.0.48.0/20` | Nodes and pods; VPC CNI gives each pod a VPC IP, so these are large |
+| Internal load balancer subnets | `10.0.8.0/26`, `10.0.8.64/26`, `10.0.8.128/26` | Only the internal ALB. Pods filter by source range, so the ALB needs ranges no pod shares (ADR 20) |
 | Database subnets | `10.0.4.0/24`, `10.0.5.0/24`, `10.0.6.0/24` | Reserved, no internet route |
 | Free | `10.0.64.0/18` and up | Kept for later (more subnets, custom pod networking) |
 | Kubernetes services | `172.16.0.0/16` | Set explicitly; outside the VPC range |
@@ -160,7 +161,7 @@ Production use would also put each environment in its own AWS account (stated in
 | Flow logs | On, CloudWatch, KMS, 7 days | Audit trail at small cost |
 | Default security group | No rules | Nothing uses it by accident |
 
-Subnet tags: `kubernetes.io/role/elb=1` (public), `kubernetes.io/role/internal-elb=1` (private), and
+Subnet tags: `kubernetes.io/role/elb=1` (public), `kubernetes.io/role/internal-elb=1` (internal load balancer subnets only), and
 `karpenter.sh/discovery=<cluster>` on private subnets and the node security group. The discovery tag is
 cluster-unique, so Karpenter never picks up another cluster's subnets.
 
@@ -169,13 +170,14 @@ cluster-unique, so Karpenter never picks up another cluster's subnets.
 | Table | Routes | Used by |
 |---|---|---|
 | Public (1, shared) | `0.0.0.0/0` to internet gateway | External ALB, NAT gateway |
-| Private (1 per AZ) | `0.0.0.0/0` to NAT gateway; S3 prefix list to S3 endpoint | Nodes, pods, internal ALB |
+| Private (1 per AZ) | `0.0.0.0/0` to NAT gateway; S3 prefix list to S3 endpoint | Nodes, pods |
+| Internal load balancer (1, shared) | Local only | Internal ALB |
 | Database (1, shared) | Local only | Reserved |
 
 ### Traffic paths
 
 - **External:** internet, internet gateway, external ALB (public subnets), pods (private subnets).
-- **Internal:** a client inside the VPC (or over VPN/peering later), internal ALB (private subnets), pods.
+- **Internal:** a client inside the VPC or over the Client VPN, internal ALB (internal load balancer subnets), pods.
 - **Egress:** nodes and pods, NAT gateway, internet. ECR image layers go through the S3 endpoint instead.
 - Nothing in a private or database subnet has a public IP.
 
@@ -183,7 +185,7 @@ cluster-unique, so Karpenter never picks up another cluster's subnets.
 
 | | External ALB | Internal ALB |
 |---|---|---|
-| Subnets / scheme | Public / `internet-facing` | Private / `internal` |
+| Subnets / scheme | Public / `internet-facing` | Internal load balancer subnets / `internal` |
 | IngressClass | `alb-external` | `alb-internal` |
 | IngressGroup | `external` (one shared ALB) | `internal` (one shared ALB) |
 | Reachable from | Internet (optionally allowlisted CIDRs) | VPC only |
@@ -347,7 +349,9 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   the root Application, `ignoreDifferences` for HPA-managed replicas (in the gitops repo). The admin password is
   generated inside the cluster (`argocd-initial-admin-secret`) and never enters Terraform state or Secrets Manager.
 - **Contract with gitops:** the root Application passes `environment`, `region`, `clusterName`, `vpcId`,
-  `karpenterNodeRole` and `karpenterInterruptionQueue` as chart values to `root/`, so the gitops repository holds
+  `karpenterNodeRole`, `karpenterInterruptionQueue`, `gitopsRevision` (the branch or tag every child Application
+  follows) and `loadBalancerCidrs` (public and internal load balancer subnet ranges, never the private ones) as chart
+  values to `root/`, so the gitops repository holds
   no cluster, network or account identifiers. The root Application is created only when
   `create_root_application = true`, after the gitops repository has its root chart.
 
@@ -655,6 +659,8 @@ Between sessions only the state bucket and the ACM certificate remain (~$0).
 17. Own Terraform modules written as plain resources, no community registry modules.
 18. Private-only EKS API endpoint; operator access over Client VPN.
 19. ArgoCD is applied from an operator machine over the VPN, not by CI: a GitHub-hosted runner cannot reach the private API.
+20. The internal ALB gets dedicated subnets with no nodes or pods, so network rules can allow the load balancer by
+    source range without allowing every pod.
 
 ## 17. Limits (stated in the README)
 

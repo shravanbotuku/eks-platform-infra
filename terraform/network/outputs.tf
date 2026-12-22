@@ -16,6 +16,11 @@ output "public_subnet_ids" {
   value       = module.network.public_subnet_ids
 }
 
+output "internal_lb_subnet_ids" {
+  description = "Internal load balancer subnets."
+  value       = module.network.internal_lb_subnet_ids
+}
+
 output "database_subnet_ids" {
   description = "Database subnets."
   value       = module.network.database_subnet_ids

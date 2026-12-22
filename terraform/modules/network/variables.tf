@@ -38,6 +38,21 @@ variable "private_subnets" {
   }
 }
 
+variable "internal_lb_subnets" {
+  description = "Subnets for the internal load balancer only, one per zone. No nodes or pods, so a rule that allows these ranges allows the load balancer and nothing else. At least /27 (ALB needs 8 free addresses)."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.internal_lb_subnets) == length(var.azs)
+    error_message = "internal_lb_subnets needs one range per availability zone."
+  }
+
+  validation {
+    condition     = alltrue([for c in var.internal_lb_subnets : can(cidrhost(c, 0)) && tonumber(split("/", c)[1]) <= 27])
+    error_message = "Each internal_lb_subnets range must be a valid CIDR of /27 or larger."
+  }
+}
+
 variable "database_subnets" {
   description = "Isolated database subnets, one per zone. No route to the internet."
   type        = list(string)

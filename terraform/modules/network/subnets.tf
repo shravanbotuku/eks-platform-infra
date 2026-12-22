@@ -16,7 +16,7 @@ resource "aws_subnet" "public" {
   }
 }
 
-# Private subnets: nodes, pods and the internal load balancer. Internet access only through NAT.
+# Private subnets: nodes and pods. Internet access only through NAT.
 resource "aws_subnet" "private" {
   count = length(var.azs)
 
@@ -25,10 +25,28 @@ resource "aws_subnet" "private" {
   availability_zone = var.azs[count.index]
 
   tags = {
-    Name                              = "${var.name}-private-${var.azs[count.index]}"
-    Tier                              = "private"
-    "kubernetes.io/role/internal-elb" = "1"      # the internal ALB goes here
-    "karpenter.sh/discovery"          = var.name # unique per cluster, so Karpenter finds only these
+    Name                     = "${var.name}-private-${var.azs[count.index]}"
+    Tier                     = "private"
+    "karpenter.sh/discovery" = var.name # unique per cluster, so Karpenter finds only these
+  }
+}
+
+# Internal load balancer subnets: only the internal ALB lives here, no nodes or pods.
+# Pods filter traffic by source range, so the load balancer needs ranges of its own:
+# allowing these lets in the load balancer and nothing else. The load balancer
+# controller picks only subnets with the role tag, so with the tag here (and not
+# on the private subnets) it never places the internal ALB next to the pods.
+resource "aws_subnet" "internal_lb" {
+  count = length(var.azs)
+
+  vpc_id            = aws_vpc.this.id
+  cidr_block        = var.internal_lb_subnets[count.index]
+  availability_zone = var.azs[count.index]
+
+  tags = {
+    Name                              = "${var.name}-internal-lb-${var.azs[count.index]}"
+    Tier                              = "internal-lb"
+    "kubernetes.io/role/internal-elb" = "1" # the internal ALB goes here
   }
 }
 
