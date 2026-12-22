@@ -15,10 +15,10 @@ output "controller_role_arn" {
 
 output "interruption_queue_name" {
   description = "Queue name. Set it as `settings.interruptionQueue` in the Karpenter chart."
-  value       = aws_sqs_queue.interruption.name
+  value       = aws_sqs_queue.interruption_queue.name
 }
 
 output "interruption_queue_arn" {
   description = "Queue ARN."
-  value       = aws_sqs_queue.interruption.arn
+  value       = aws_sqs_queue.interruption_queue.arn
 }

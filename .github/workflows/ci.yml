@@ -37,6 +37,10 @@ jobs:
       - name: Validate every root and module
         run: scripts/validate-all.sh
 
+      # tflint checks snake_case; this rejects names that say nothing, such as "this".
+      - name: Check the names
+        run: scripts/check-names.sh
+
       # Plans each module that has tests against a fake AWS provider: no account needed.
       - name: Test the modules
         run: |

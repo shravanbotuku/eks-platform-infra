@@ -31,7 +31,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name                       = "test"
+  name_prefix                = "test"
   vpc_cidr                   = "10.0.0.0/16"
   azs                        = ["us-east-1a", "us-east-1b", "us-east-1c"]
   public_subnets             = ["10.0.0.0/24", "10.0.1.0/24", "10.0.2.0/24"]
@@ -56,7 +56,7 @@ run "shared_nat_gateway" {
   }
 
   assert {
-    condition     = length(aws_nat_gateway.this) == 1
+    condition     = length(aws_nat_gateway.private_egress) == 1
     error_message = "One shared NAT gateway was asked for."
   }
 
@@ -81,7 +81,7 @@ run "shared_nat_gateway" {
   }
 
   assert {
-    condition     = length(aws_default_route_table.main.route) == 0 && aws_default_route_table.main.tags["Name"] == "test-main-do-not-use"
+    condition     = length(aws_default_route_table.vpc_main.route) == 0 && aws_default_route_table.vpc_main.tags["Name"] == "test-main-do-not-use"
     error_message = "The VPC's main route table must be named and hold no routes beyond the local one."
   }
 }
@@ -129,7 +129,7 @@ run "one_nat_gateway_per_zone" {
   }
 
   assert {
-    condition     = length(aws_nat_gateway.this) == 3
+    condition     = length(aws_nat_gateway.private_egress) == 3
     error_message = "Three zones should get three NAT gateways."
   }
 

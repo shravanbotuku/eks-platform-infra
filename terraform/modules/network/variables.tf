@@ -1,4 +1,4 @@
-variable "name" {
+variable "name_prefix" {
   description = "Name of the platform instance, e.g. \"platform-dev\". Also the EKS cluster name, used in subnet tags."
   type        = string
 }

@@ -17,8 +17,8 @@ module "argocd" {
   root_values = {
     environment                = var.environment
     region                     = var.region
-    clusterName                = data.aws_eks_cluster.this.name
-    vpcId                      = data.aws_vpc.this.id
+    clusterName                = data.aws_eks_cluster.platform.name
+    vpcId                      = data.aws_vpc.platform.id
     karpenterNodeRole          = data.aws_iam_role.karpenter_node.name
     karpenterInterruptionQueue = data.aws_sqs_queue.karpenter_interruption.name
 

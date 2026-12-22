@@ -1,7 +1,7 @@
 # Access logs of both load balancers. The load balancer controller turns them on
 # per Ingress with an annotation that names this bucket.
 resource "aws_s3_bucket" "alb_logs" {
-  bucket = "${var.name}-alb-logs-${data.aws_caller_identity.current.account_id}"
+  bucket = "${var.name_prefix}-alb-logs-${data.aws_caller_identity.current.account_id}"
 
   # The lab is torn down every session; logs go with it.
   force_destroy = true

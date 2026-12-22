@@ -12,7 +12,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name                     = "test"
+  name_prefix              = "test"
   github_oidc_provider_arn = "arn:aws:iam::111111111111:oidc-provider/token.actions.githubusercontent.com"
   services = {
     "app-one-web" = { github_repository = "owner@1/app-one-web@11" }
@@ -26,27 +26,27 @@ run "repositories_are_immutable_scanned_and_encrypted" {
   command = plan
 
   assert {
-    condition     = length(aws_ecr_repository.this) == 2
+    condition     = length(aws_ecr_repository.service) == 2
     error_message = "One repository per service."
   }
 
   assert {
-    condition     = alltrue([for r in aws_ecr_repository.this : r.image_tag_mutability == "IMMUTABLE"])
+    condition     = alltrue([for r in aws_ecr_repository.service : r.image_tag_mutability == "IMMUTABLE"])
     error_message = "Tags must be immutable."
   }
 
   assert {
-    condition     = alltrue([for r in aws_ecr_repository.this : r.image_scanning_configuration[0].scan_on_push])
+    condition     = alltrue([for r in aws_ecr_repository.service : r.image_scanning_configuration[0].scan_on_push])
     error_message = "Every push must be scanned."
   }
 
   assert {
-    condition     = alltrue([for r in aws_ecr_repository.this : r.encryption_configuration[0].encryption_type == "KMS"])
+    condition     = alltrue([for r in aws_ecr_repository.service : r.encryption_configuration[0].encryption_type == "KMS"])
     error_message = "Repositories must be encrypted with KMS."
   }
 
   assert {
-    condition     = jsondecode(aws_ecr_lifecycle_policy.this["app-one-web"].policy).rules[0].selection.countNumber == 10
+    condition     = jsondecode(aws_ecr_lifecycle_policy.service["app-one-web"].policy).rules[0].selection.countNumber == 10
     error_message = "The lifecycle rule must keep the configured number of images."
   }
 }
@@ -56,7 +56,7 @@ run "each_push_role_trusts_only_its_own_repository_on_main" {
 
   assert {
     condition     = aws_iam_role.push["app-one-web"].name == "test-ecr-push-app-one-web"
-    error_message = "Role names replace the slash with a dash."
+    error_message = "Role names are the prefix, the purpose and the service name."
   }
 
   assert {

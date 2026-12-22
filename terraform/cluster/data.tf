@@ -2,22 +2,22 @@
 # so each layer can be planned on its own and no bucket name is needed here.
 
 locals {
-  name = "${var.project}-${var.environment}" # same name as the VPC
+  name_prefix = "${var.project}-${var.environment}" # same name as the VPC
 }
 
-data "aws_vpc" "this" {
-  tags = { Name = local.name }
+data "aws_vpc" "platform" {
+  tags = { Name = local.name_prefix }
 }
 
 data "aws_subnets" "private" {
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.this.id]
+    values = [data.aws_vpc.platform.id]
   }
 
   filter {
     name   = "tag:Name"
-    values = ["${local.name}-private-*"]
+    values = ["${local.name_prefix}-private-*"]
   }
 }
 

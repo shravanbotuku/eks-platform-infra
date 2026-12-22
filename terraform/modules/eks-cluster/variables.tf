@@ -1,4 +1,4 @@
-variable "name" {
+variable "cluster_name" {
   description = "Cluster name. Also used as the prefix of every resource name."
   type        = string
 }

@@ -3,23 +3,23 @@
 # with a clear "not found" before anything is installed.
 
 locals {
-  name = "${var.project}-${var.environment}" # same name as the VPC and the cluster
+  name_prefix = "${var.project}-${var.environment}" # same name as the VPC and the cluster
 }
 
-data "aws_eks_cluster" "this" {
-  name = local.name
+data "aws_eks_cluster" "platform" {
+  name = local.name_prefix
 }
 
-data "aws_vpc" "this" {
-  tags = { Name = local.name }
+data "aws_vpc" "platform" {
+  tags = { Name = local.name_prefix }
 }
 
 data "aws_iam_role" "karpenter_node" {
-  name = "${local.name}-karpenter-node"
+  name = "${local.name_prefix}-karpenter-node"
 }
 
 data "aws_sqs_queue" "karpenter_interruption" {
-  name = local.name
+  name = "${local.name_prefix}-karpenter-interruption"
 }
 
 # The subnets the load balancers sit in, found by their Tier tag. Their ranges go
@@ -29,7 +29,7 @@ data "aws_sqs_queue" "karpenter_interruption" {
 data "aws_subnets" "public" {
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.this.id]
+    values = [data.aws_vpc.platform.id]
   }
 
   tags = { Tier = "public" }
@@ -47,7 +47,7 @@ data "aws_subnets" "public" {
 data "aws_subnets" "internal_lb" {
   filter {
     name   = "vpc-id"
-    values = [data.aws_vpc.this.id]
+    values = [data.aws_vpc.platform.id]
   }
 
   tags = { Tier = "internal-lb" }

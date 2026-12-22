@@ -1,7 +1,7 @@
-module "eks" {
+module "eks_cluster" {
   source = "../modules/eks-cluster"
 
-  name               = local.name
+  cluster_name       = local.name_prefix
   kubernetes_version = var.kubernetes_version
   subnet_ids         = data.aws_subnets.private.ids
 
@@ -24,10 +24,10 @@ module "eks" {
 module "karpenter" {
   source = "../modules/karpenter"
 
-  name                      = local.name
-  cluster_security_group_id = module.eks.cluster_security_group_id
+  cluster_name              = local.name_prefix
+  cluster_security_group_id = module.eks_cluster.cluster_security_group_id
 
   # The node group must exist first: the controller needs somewhere to run, and
   # the access entry needs a working cluster.
-  depends_on = [module.eks]
+  depends_on = [module.eks_cluster]
 }

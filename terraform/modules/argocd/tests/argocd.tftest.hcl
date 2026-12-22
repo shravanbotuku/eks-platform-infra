@@ -64,22 +64,22 @@ run "root_application_points_at_gitops" {
   command = plan
 
   assert {
-    condition     = length(helm_release.root) == 1
+    condition     = length(helm_release.root_application) == 1
     error_message = "The root Application release must exist."
   }
 
   assert {
-    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.source.repoURL == "https://github.com/example/gitops.git"
+    condition     = yamldecode(helm_release.root_application[0].values[0]).applications.root.source.repoURL == "https://github.com/example/gitops.git"
     error_message = "The root Application must point at the gitops repository."
   }
 
   assert {
-    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.source.helm.valuesObject.clusterName == "platform-dev"
+    condition     = yamldecode(helm_release.root_application[0].values[0]).applications.root.source.helm.valuesObject.clusterName == "platform-dev"
     error_message = "The cluster facts must reach the gitops repository as chart values."
   }
 
   assert {
-    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.syncPolicy.automated.selfHeal == true
+    condition     = yamldecode(helm_release.root_application[0].values[0]).applications.root.syncPolicy.automated.selfHeal == true
     error_message = "The root Application must self-heal."
   }
 }
@@ -88,12 +88,12 @@ run "root_application_gets_revision_and_load_balancer_ranges" {
   command = plan
 
   assert {
-    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.source.helm.valuesObject.gitopsRevision == "main"
+    condition     = yamldecode(helm_release.root_application[0].values[0]).applications.root.source.helm.valuesObject.gitopsRevision == "main"
     error_message = "The root chart must receive gitopsRevision."
   }
 
   assert {
-    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.source.helm.valuesObject.loadBalancerCidrs.internal == ["10.0.8.0/26", "10.0.8.64/26"]
+    condition     = yamldecode(helm_release.root_application[0].values[0]).applications.root.source.helm.valuesObject.loadBalancerCidrs.internal == ["10.0.8.0/26", "10.0.8.64/26"]
     error_message = "The internal load balancer ranges must reach the root chart as a list."
   }
 }
@@ -106,7 +106,7 @@ run "no_root_application_until_the_repository_exists" {
   }
 
   assert {
-    condition     = length(helm_release.root) == 0
+    condition     = length(helm_release.root_application) == 0
     error_message = "No root Application release when it is switched off."
   }
 }

@@ -7,12 +7,12 @@ locals {
 # and keeps it at the local route only (route = [] removes anything added by
 # hand), so a subnet that falls back to it gets no internet path. Every subnet
 # here has its own table, so nothing uses it.
-resource "aws_default_route_table" "main" {
-  default_route_table_id = aws_vpc.this.default_route_table_id
+resource "aws_default_route_table" "vpc_main" {
+  default_route_table_id = aws_vpc.platform.default_route_table_id
 
   route = []
 
-  tags = { Name = "${var.name}-main-do-not-use" }
+  tags = { Name = "${var.name_prefix}-main-do-not-use" }
 }
 
 # NAT gateways: let private subnets reach the internet (to download images and
@@ -22,33 +22,33 @@ resource "aws_eip" "nat" {
 
   domain = "vpc"
 
-  tags = { Name = "${var.name}-nat-${var.azs[count.index]}" }
+  tags = { Name = "${var.name_prefix}-nat-${var.azs[count.index]}" }
 
-  depends_on = [aws_internet_gateway.this]
+  depends_on = [aws_internet_gateway.internet]
 }
 
-resource "aws_nat_gateway" "this" {
+resource "aws_nat_gateway" "private_egress" {
   count = local.nat_count
 
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
 
-  tags = { Name = "${var.name}-${var.azs[count.index]}" }
+  tags = { Name = "${var.name_prefix}-nat-${var.azs[count.index]}" }
 
-  depends_on = [aws_internet_gateway.this]
+  depends_on = [aws_internet_gateway.internet]
 }
 
 # Public route table, shared by all zones: internet traffic goes to the internet gateway.
 resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.platform.id
 
-  tags = { Name = "${var.name}-public" }
+  tags = { Name = "${var.name_prefix}-public" }
 }
 
 resource "aws_route" "public_internet" {
   route_table_id         = aws_route_table.public.id
   destination_cidr_block = "0.0.0.0/0"
-  gateway_id             = aws_internet_gateway.this.id
+  gateway_id             = aws_internet_gateway.internet.id
 }
 
 resource "aws_route_table_association" "public" {
@@ -63,9 +63,9 @@ resource "aws_route_table_association" "public" {
 resource "aws_route_table" "private" {
   count = length(var.azs)
 
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.platform.id
 
-  tags = { Name = "${var.name}-private-${var.azs[count.index]}" }
+  tags = { Name = "${var.name_prefix}-private-${var.azs[count.index]}" }
 }
 
 resource "aws_route" "private_nat" {
@@ -73,7 +73,7 @@ resource "aws_route" "private_nat" {
 
   route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.this[var.one_nat_per_az ? count.index : 0].id
+  nat_gateway_id         = aws_nat_gateway.private_egress[var.one_nat_per_az ? count.index : 0].id
 }
 
 resource "aws_route_table_association" "private" {
@@ -87,9 +87,9 @@ resource "aws_route_table_association" "private" {
 # answers clients inside the VPC and over the VPN and needs no internet path;
 # access logs are written by the load balancer service, not through this subnet.
 resource "aws_route_table" "internal_lb" {
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.platform.id
 
-  tags = { Name = "${var.name}-internal-lb" }
+  tags = { Name = "${var.name_prefix}-internal-lb" }
 }
 
 resource "aws_route_table_association" "internal_lb" {
@@ -101,9 +101,9 @@ resource "aws_route_table_association" "internal_lb" {
 
 # Database route table: only the local route that every VPC route table has.
 resource "aws_route_table" "database" {
-  vpc_id = aws_vpc.this.id
+  vpc_id = aws_vpc.platform.id
 
-  tags = { Name = "${var.name}-database" }
+  tags = { Name = "${var.name_prefix}-database" }
 }
 
 resource "aws_route_table_association" "database" {

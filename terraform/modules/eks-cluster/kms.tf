@@ -6,26 +6,26 @@ locals {
   account_id     = data.aws_caller_identity.current.account_id
   region         = data.aws_region.current.region
   partition      = data.aws_partition.current.partition
-  log_group_name = "/aws/eks/${var.name}/cluster" # EKS always writes to this name
+  log_group_name = "/aws/eks/${var.cluster_name}/cluster" # EKS always writes to this name
 }
 
 # Cluster key: encrypts Kubernetes Secrets in etcd (envelope encryption) and the
 # control-plane log group. Its own key, so the cluster can be destroyed and
 # rebuilt without touching the network layer's key.
 resource "aws_kms_key" "cluster" {
-  description             = "${var.name} EKS secrets and control-plane logs"
+  description             = "${var.cluster_name} EKS secrets and control-plane logs"
   enable_key_rotation     = true
   deletion_window_in_days = 7 # shortest allowed; the lab is torn down often
 
-  policy = data.aws_iam_policy_document.cluster_key.json
+  policy = data.aws_iam_policy_document.cluster.json
 }
 
 resource "aws_kms_alias" "cluster" {
-  name          = "alias/${var.name}-eks"
+  name          = "alias/${var.cluster_name}-eks"
   target_key_id = aws_kms_key.cluster.key_id
 }
 
-data "aws_iam_policy_document" "cluster_key" {
+data "aws_iam_policy_document" "cluster" {
   # The account manages the key through IAM. The cluster role gets its use
   # through its own IAM policy (iam.tf).
   statement {

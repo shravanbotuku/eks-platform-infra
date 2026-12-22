@@ -32,7 +32,7 @@ output "nat_public_ips" {
 }
 
 output "kms_key_arn" {
-  description = "Platform KMS key."
+  description = "KMS key of the network layer."
   value       = module.network.kms_key_arn
 }
 

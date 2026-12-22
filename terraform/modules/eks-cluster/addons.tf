@@ -8,7 +8,7 @@
 # --- Before the nodes ---------------------------------------------------------
 
 resource "aws_eks_addon" "vpc_cni" {
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   addon_name    = "vpc-cni"
   addon_version = var.addon_versions.vpc_cni
 
@@ -32,7 +32,7 @@ resource "aws_eks_addon" "vpc_cni" {
 }
 
 resource "aws_eks_addon" "kube_proxy" {
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   addon_name    = "kube-proxy"
   addon_version = var.addon_versions.kube_proxy
 
@@ -41,7 +41,7 @@ resource "aws_eks_addon" "kube_proxy" {
 }
 
 resource "aws_eks_addon" "pod_identity_agent" {
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   addon_name    = "eks-pod-identity-agent"
   addon_version = var.addon_versions.eks_pod_identity_agent
 
@@ -52,7 +52,7 @@ resource "aws_eks_addon" "pod_identity_agent" {
 # --- After the nodes ----------------------------------------------------------
 
 resource "aws_eks_addon" "coredns" {
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   addon_name    = "coredns"
   addon_version = var.addon_versions.coredns
 
@@ -63,7 +63,7 @@ resource "aws_eks_addon" "coredns" {
 }
 
 resource "aws_eks_addon" "ebs_csi" {
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   addon_name    = "aws-ebs-csi-driver"
   addon_version = var.addon_versions.aws_ebs_csi_driver
 
@@ -79,7 +79,7 @@ resource "aws_eks_addon" "ebs_csi" {
 }
 
 resource "aws_eks_addon" "metrics_server" {
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   addon_name    = "metrics-server"
   addon_version = var.addon_versions.metrics_server
 

@@ -86,7 +86,7 @@ resource "helm_release" "argocd" {
 
 # A separate release, because an Application can only be created once ArgoCD's
 # own definitions (CRDs) exist in the cluster.
-resource "helm_release" "root" {
+resource "helm_release" "root_application" {
   count = var.create_root_application ? 1 : 0
 
   name       = "argocd-root"

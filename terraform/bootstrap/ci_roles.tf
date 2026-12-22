@@ -27,7 +27,7 @@ data "aws_iam_policy_document" "plan_trust" {
 }
 
 resource "aws_iam_role" "plan" {
-  name                 = "${local.name}-github-plan"
+  name                 = "${local.name_prefix}-github-plan"
   assume_role_policy   = data.aws_iam_policy_document.plan_trust.json
   max_session_duration = 3600
 }
@@ -82,7 +82,7 @@ data "aws_iam_policy_document" "apply_trust" {
 }
 
 resource "aws_iam_role" "apply" {
-  name                 = "${local.name}-github-apply"
+  name                 = "${local.name_prefix}-github-apply"
   assume_role_policy   = data.aws_iam_policy_document.apply_trust.json
   max_session_duration = 7200 # an EKS create or destroy can take over an hour
 }
