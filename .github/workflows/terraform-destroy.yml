@@ -2,7 +2,7 @@ name: terraform-destroy
 
 # Deletes everything one root created, so nothing bills overnight.
 # Runs only when someone presses "Run workflow" on main. Destroy in the reverse
-# order of apply: tenants, (argocd: from an operator machine, see terraform/argocd/README.md), cluster, network.
+# order of apply: tenants, database, (argocd: from an operator machine, see terraform/argocd/README.md), cluster, network.
 # To avoid a wrong click, the "confirm" input must repeat the environment name.
 # There is no approval step. The bootstrap root (state bucket, CI roles) is never
 # touched: it costs nothing and is needed to apply again the next day.
@@ -15,10 +15,10 @@ on:
         type: choice
         options: [dev, qa, prod]
       root:
-        description: "Root to destroy. Order: argocd (operator machine), tenants, cluster, network. Keep registry and dns between rebuilds."
+        description: "Root to destroy. Order: argocd (operator machine), tenants, database, cluster, network. Keep registry and dns between rebuilds."
         required: true
         type: choice
-        options: [tenants, cluster, network, registry, dns]
+        options: [tenants, database, cluster, network, registry, dns]
       confirm:
         description: "Type the environment name again to confirm"
         required: true
