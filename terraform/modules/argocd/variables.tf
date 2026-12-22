@@ -49,3 +49,20 @@ variable "root_values" {
   description = "Values given to the root chart: what the cluster provides to the gitops repository. Strings, plus nested objects such as the load balancer ranges."
   type        = any
 }
+
+variable "domain" {
+  description = "DNS zone of the environment. ArgoCD is reached at argocd.<domain>. null: no web address."
+  type        = string
+  default     = null
+}
+
+variable "admin_github_user_id" {
+  description = "Numeric GitHub user ID that signs in as ArgoCD admin. null: no GitHub login."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.admin_github_user_id == null || can(regex("^[0-9]+$", var.admin_github_user_id))
+    error_message = "admin_github_user_id is the number from https://api.github.com/users/<name>, not the user name."
+  }
+}

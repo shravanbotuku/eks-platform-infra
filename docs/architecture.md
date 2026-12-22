@@ -367,7 +367,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   its own install, so it has one owner.
 - Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
   `argocd_ha = true` switches to HA (two replicas of server, repo-server, ApplicationSet controller and
-  application controller, Redis HA). Dex (SSO) and notifications are off in the lab.
+  application controller, Redis HA). Notifications are off in the lab.
 - **Applied from an operator machine, not CI.** The API is private and a GitHub-hosted runner is outside the VPC,
   so `scripts/argocd.sh` runs the plan and apply over the Client VPN (ADR 19). The plan, apply and destroy
   workflows leave this root out; CI still validates, lints and tests it. Production would use a self-hosted
@@ -427,12 +427,13 @@ CRDs, so a fresh cluster syncs in one pass.
 - UI on the internal ALB at `argocd.lab.shravanbotuku.dev`, reachable only over the Client VPN (the default,
   `admin_ui_exposure = internal`). `admin_ui_exposure = external` puts it on the external ALB, operator IP only,
   for clones that have no VPN. Until the ingress exists, `kubectl port-forward` works (see `terraform/argocd/README.md`).
-- Sign-in with GitHub through Dex (`enable_argocd_sso`): a GitHub OAuth App whose client secret lives in Secrets
+- Sign-in with GitHub through Dex (`argocd_admin_github_user_id`): a GitHub OAuth App whose client secret lives in Secrets
   Manager and reaches the cluster through External Secrets. The account is personal, so there is no organization
   to restrict sign-in to. Anyone with a GitHub account can authenticate to Dex but gets no permissions: the
-  default RBAC policy is empty and only the platform admin's GitHub user is granted admin. The local admin
+  default RBAC policy is empty and only the platform admin's numeric GitHub user ID is granted admin. Group names
+  are not matched, because a GitHub organization could be named like that ID. The local admin
   account stays as a break-glass login.
-- RBAC: read-only by default, full access for the platform admin, each team role limited to its project.
+- RBAC: no access by default, full access for the platform admin. Roles per team would need a GitHub organization.
 - CI has no ArgoCD token. Repository is public, so no repo credentials; a private fork would use a GitHub App
   credential from Secrets Manager via External Secrets (documented).
 

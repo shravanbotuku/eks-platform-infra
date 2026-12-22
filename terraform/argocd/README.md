@@ -5,7 +5,7 @@ ArgoCD at it. Nothing else: ArgoCD manages every other object in the cluster, bu
 
 | Resource | Purpose |
 |---|---|
-| Helm release `argocd` (chart `argo-cd`, pinned) | ArgoCD in the `argocd` namespace, on the system nodes (label `node-role=system`, tolerates `CriticalAddonsOnly`). Local admin only; Dex and notifications are off. |
+| Helm release `argocd` (chart `argo-cd`, pinned) | ArgoCD in the `argocd` namespace, on the system nodes (label `node-role=system`, tolerates `CriticalAddonsOnly`). Sign-in with GitHub when configured (below), plus the local admin; notifications are off. |
 | Helm release `argocd-root` (chart `argocd-apps`, pinned) | The root Application: automated sync with prune and self-heal, server-side apply. Created only when `create_root_application = true`. |
 
 Cost: $0. It uses the existing system nodes and creates nothing in AWS.
@@ -43,6 +43,31 @@ Open the UI without exposing it: `kubectl -n argocd port-forward svc/argocd-serv
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 ```
 
+## Sign-in with GitHub
+
+On when the environment has a DNS zone (`dns` root) and `argocd_admin_github_user_id` is set. Anyone with a GitHub
+account can authenticate, but gets no permissions; only that user ID is admin. The local admin account stays, as a way
+in if GitHub or the secret is broken.
+
+Two steps are done once, by hand, so the client secret never enters Git or Terraform state:
+
+1. On GitHub: Settings, Developer settings, OAuth Apps, New OAuth App. Callback URL
+   `https://argocd.<domain>/api/dex/callback`.
+2. Store its ID and secret in Secrets Manager (about $0.40 a month). `read -s` keeps them out of the shell history:
+
+   ```bash
+   read -r -p "Client ID: " id && read -r -s -p "Client secret: " secret && echo
+   aws secretsmanager create-secret --region us-east-1 --name platform/dev/argocd/dex-github \
+     --secret-string "{\"clientID\":\"$id\",\"clientSecret\":\"$secret\"}" --query Name --output text
+   unset id secret
+   ```
+
+The gitops repository copies it into the cluster and creates the web address.
+
+Do this before the root Application is switched on. With a DNS zone the gitops repository expects two entries,
+`platform/<env>/argocd/dex-github` and `platform/<env>/grafana/admin` (keys `admin-user`, `admin-password`). ArgoCD waits
+for each wave to be healthy, so if the first is missing, monitoring and the applications are not installed.
+
 ## What it tells the gitops repository
 
 The root Application passes these as chart values to `root/` in `eks-platform-gitops`, so that repository holds no
@@ -55,6 +80,7 @@ cluster, network or account identifiers:
 | `karpenterNodeRole` | `role` of the EC2NodeClass |
 | `karpenterInterruptionQueue` | `settings.interruptionQueue` of the Karpenter chart |
 | `gitopsRevision` | The branch or tag every child Application follows (same as `gitops_revision`) |
+| `domains` | The environment's DNS zone name, only when a zone exists |
 | `loadBalancerCidrs` | `external`: public subnet ranges; `internal`: internal load balancer subnet ranges. The tenant network rules let only these ranges reach an edge service. Found by the subnets `Tier` tag. |
 
 ## The root Application is off for now

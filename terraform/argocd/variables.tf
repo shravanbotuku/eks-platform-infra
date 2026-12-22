@@ -54,3 +54,8 @@ variable "gitops_root_path" {
   description = "Folder of the gitops repository that holds the root chart."
   type        = string
 }
+
+variable "argocd_admin_github_user_id" {
+  description = "Numeric GitHub user ID that signs in to ArgoCD as admin. null: no GitHub login."
+  type        = string
+}

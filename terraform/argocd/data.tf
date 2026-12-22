@@ -67,3 +67,24 @@ data "aws_subnet" "load_balancer" {
 
   id = each.value
 }
+
+# The environment's DNS zone is optional, so it is searched for and may be missing,
+# the same way the cluster root does it. The zone name is set only in the dns root.
+data "aws_route53_zones" "account" {}
+
+data "aws_route53_zone" "account" {
+  # The lookup returns null, not an empty list, when the account has no zones.
+  for_each = toset(data.aws_route53_zones.account.ids == null ? [] : data.aws_route53_zones.account.ids)
+
+  zone_id = each.value
+}
+
+locals {
+  # null without a zone; an error if two zones carry the same tags.
+  dns_zone_name = one([
+    for zone in data.aws_route53_zone.account : trimsuffix(zone.name, ".")
+    if lookup(zone.tags, "Project", "") == var.project
+    && lookup(zone.tags, "Environment", "") == var.environment
+    && lookup(zone.tags, "Layer", "") == "dns"
+  ])
+}

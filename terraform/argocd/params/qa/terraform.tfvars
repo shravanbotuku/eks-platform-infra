@@ -13,3 +13,6 @@ create_root_application = false
 gitops_repo_url         = "https://github.com/shravanbotuku/eks-platform-gitops.git"
 gitops_revision         = "main"
 gitops_root_path        = "root"
+
+# Signs in to ArgoCD with GitHub and is admin. null: local admin account only.
+argocd_admin_github_user_id = null
