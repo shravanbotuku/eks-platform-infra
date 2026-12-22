@@ -38,7 +38,7 @@ gitops repo, their Pod Identity roles and the ACM certificate in this repo, then
 | 6 | `feature/service-registries` | ECR repository and GitHub push role per service |
 | 7 | `feature/dns` | Route 53 zone and wildcard certificate, kept between rebuilds |
 | 8 | `feature/addon-roles` | Pod Identity roles for the load balancer controller, ExternalDNS (only with a DNS zone) and External Secrets |
-| 9 | `feature/argocd-login` | GitHub login through Dex, Application health check |
+| 9 | `feature/argocd-login` | GitHub login through Dex, Application health check, the domain passed to gitops from the DNS zone |
 | 10 | `feature/database` | PostgreSQL for loan-review: private, one login per service (`api`, `audit`). Priced before any apply |
 
 The service repos then get their build-and-push workflows, and loan-review `api` and `audit` move from in-memory data

@@ -10,11 +10,15 @@ module "argocd" {
   root_revision           = var.gitops_revision
   root_path               = var.gitops_root_path
 
+  # GitHub login is used only if the environment also has a DNS zone.
+  domain               = local.dns_zone_name
+  admin_github_user_id = var.argocd_admin_github_user_id
+
   # What this cluster tells the gitops repository about itself. The gitops chart
   # fills the Karpenter, load balancer and storage settings from these, so it
   # holds no cluster, network or account identifiers. The account ID is not
   # passed: charts that need it can read it from the cluster.
-  root_values = {
+  root_values = merge({
     environment                = var.environment
     region                     = var.region
     clusterName                = data.aws_eks_cluster.platform.name
@@ -30,5 +34,8 @@ module "argocd" {
       external = sort([for id in data.aws_subnets.public.ids : data.aws_subnet.load_balancer[id].cidr_block])
       internal = sort([for id in data.aws_subnets.internal_lb.ids : data.aws_subnet.load_balancer[id].cidr_block])
     }
-  }
+    },
+    # The DNS zone, only when there is one: compact() drops a null.
+    { for zone in compact([local.dns_zone_name]) : "domains" => { (var.environment) = zone } },
+  )
 }

@@ -110,3 +110,55 @@ run "no_root_application_until_the_repository_exists" {
     error_message = "No root Application release when it is switched off."
   }
 }
+
+run "no_github_login_without_a_domain" {
+  command = plan
+
+  variables {
+    admin_github_user_id = "1234"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.argocd.values[0]).dex.enabled == false && !contains(keys(yamldecode(helm_release.argocd.values[0]).configs.cm), "url")
+    error_message = "Without a domain there is no address for GitHub to return to, so Dex stays off."
+  }
+
+  assert {
+    condition     = can(yamldecode(helm_release.argocd.values[0]).configs.cm["resource.customizations.health.argoproj.io_Application"])
+    error_message = "The Application health check is needed with or without GitHub login."
+  }
+}
+
+run "github_login_makes_only_one_user_admin" {
+  command = plan
+
+  variables {
+    domain               = "lab.example.com"
+    admin_github_user_id = "1234"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.argocd.values[0]).dex.enabled == true && yamldecode(helm_release.argocd.values[0]).configs.cm.url == "https://argocd.lab.example.com"
+    error_message = "With a domain and an admin, Dex is on and ArgoCD knows its address."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.argocd.values[0]).configs.rbac["policy.default"] == "" && yamldecode(helm_release.argocd.values[0]).configs.rbac["policy.csv"] == "g, 1234, role:admin"
+    error_message = "Signed-in users get nothing by default; only the one user ID is admin."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.argocd.values[0]).configs.rbac.scopes == "[email]"
+    error_message = "Group names must not be matched: a GitHub organization could be named like the user ID."
+  }
+}
+
+run "rejects_a_user_name_as_the_id" {
+  command = plan
+
+  variables {
+    admin_github_user_id = "octocat"
+  }
+
+  expect_failures = [var.admin_github_user_id]
+}

@@ -17,15 +17,75 @@ locals {
 
   replicas = var.high_availability ? 2 : 1
 
+  # Sign-in with GitHub needs a web address for GitHub to send people back to, and
+  # someone to make admin. Without both, only the local admin account exists.
+  github_login = var.domain != null && var.admin_github_user_id != null
+
+  # An Application is healthy when what it installs is healthy. Without this ArgoCD
+  # only waits for the Application object, so the next wave starts too early.
+  # From the ArgoCD health documentation, "Argo CD App".
+  application_health = <<-LUA
+    hs = {}
+    hs.status = "Progressing"
+    hs.message = ""
+    if obj.status ~= nil then
+      if obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+    end
+    return hs
+  LUA
+
+  # The secret is not here: ArgoCD reads it from the Kubernetes Secret
+  # argocd-dex-github, which the gitops repository fills from Secrets Manager.
+  dex_config = yamlencode({
+    connectors = [{
+      type = "github"
+      id   = "github"
+      name = "GitHub"
+      config = {
+        clientID     = "$argocd-dex-github:clientID"
+        clientSecret = "$argocd-dex-github:clientSecret"
+      }
+    }]
+  })
+
+  login_settings = {
+    cm = {
+      url          = "https://argocd.${coalesce(var.domain, "none")}"
+      "dex.config" = local.dex_config
+    }
+    rbac = {
+      # Anyone with a GitHub account gets past the login page, so the default is
+      # no permissions. ArgoCD knows a GitHub user by the numeric user ID.
+      "policy.default" = ""
+      "policy.csv"     = "g, ${coalesce(var.admin_github_user_id, "none")}, role:admin"
+
+      # Not the default "[groups]": GitHub organization names arrive as groups, so
+      # anyone could create an organization named like the ID and become admin.
+      scopes = "[email]"
+    }
+  }
+
   argocd_values = {
     global = {
       nodeSelector = merge({ "kubernetes.io/os" = "linux" }, var.node_selector)
       tolerations  = local.tolerations
     }
 
-    # Local admin only, and no SSO or notifications in the lab: two fewer pods on the system nodes.
-    dex           = { enabled = false }
-    notifications = { enabled = false }
+    configs = {
+      cm = merge(
+        { "resource.customizations.health.argoproj.io_Application" = local.application_health },
+        { for key, value in local.login_settings.cm : key => value if local.github_login },
+      )
+      rbac = { for key, value in local.login_settings.rbac : key => value if local.github_login }
+    }
+
+    dex           = { enabled = local.github_login, resources = local.small }
+    notifications = { enabled = false } # one pod fewer on the small system nodes
 
     server         = { replicas = local.replicas, resources = local.small }
     repoServer     = { replicas = local.replicas, resources = local.small }
