@@ -15,10 +15,10 @@ on:
         type: choice
         options: [dev, qa, prod]
       root:
-        description: "Terraform root to destroy (destroy in order: tenants, cluster, network; destroy argocd first, from an operator machine)"
+        description: "Terraform root to destroy (destroy in order: tenants, cluster, network; destroy argocd first, from an operator machine; registry is kept between rebuilds)"
         required: true
         type: choice
-        options: [tenants, cluster, network]
+        options: [tenants, cluster, network, registry]
       confirm:
         description: "Type the environment name again to confirm"
         required: true
