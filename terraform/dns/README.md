@@ -18,7 +18,8 @@ The Route 53 zone an environment publishes its names in, and one wildcard certif
 
 ## Do I need this root?
 
-It is optional. No other root needs it.
+It is optional. If you use it, apply it before `cluster`, which looks for the zone and gives ExternalDNS its role.
+If the cluster already exists, apply `cluster` again afterwards.
 
 | You have | What to do | What you get |
 |---|---|---|

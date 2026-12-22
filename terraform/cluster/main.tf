@@ -31,3 +31,13 @@ module "karpenter" {
   # the access entry needs a working cluster.
   depends_on = [module.eks_cluster]
 }
+
+# AWS permissions for the add-ons ArgoCD installs: the load balancer controller,
+# External Secrets and, when the environment has a DNS zone, ExternalDNS.
+module "addon_roles" {
+  source = "../modules/addon-roles"
+
+  cluster_name = module.eks_cluster.cluster_name # also makes these wait for the cluster
+  secrets_path = "${var.project}/${var.environment}"
+  dns_zone_arn = local.dns_zone_arn
+}

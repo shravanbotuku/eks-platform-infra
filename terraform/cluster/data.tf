@@ -42,3 +42,25 @@ locals {
   # rejected as an invalid principal. (A first apply failed on exactly this.)
   admin_role_arns = tolist(data.aws_iam_roles.admin.arns)
 }
+
+# The environment's DNS zone is optional, so it is searched for and may be missing.
+# The dns root tags its zone with the project, environment and layer; any other zone
+# in the account is ignored. The zone name is therefore set in one place, that root.
+data "aws_route53_zones" "account" {}
+
+data "aws_route53_zone" "account" {
+  # The lookup returns null, not an empty list, when the account has no zones.
+  for_each = toset(data.aws_route53_zones.account.ids == null ? [] : data.aws_route53_zones.account.ids)
+
+  zone_id = each.value
+}
+
+locals {
+  # null without a zone; an error if two zones carry the same tags.
+  dns_zone_arn = one([
+    for zone in data.aws_route53_zone.account : zone.arn
+    if lookup(zone.tags, "Project", "") == var.project
+    && lookup(zone.tags, "Environment", "") == var.environment
+    && lookup(zone.tags, "Layer", "") == "dns"
+  ])
+}

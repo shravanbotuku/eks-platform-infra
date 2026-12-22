@@ -42,3 +42,8 @@ output "karpenter_controller_role_arn" {
   description = "Role of the Karpenter controller pod."
   value       = module.karpenter.controller_role_arn
 }
+
+output "addon_role_arns" {
+  description = "Role of each add-on. external-dns is missing when the environment has no DNS zone."
+  value       = module.addon_roles.role_arns
+}
