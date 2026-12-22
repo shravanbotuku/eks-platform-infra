@@ -39,6 +39,45 @@ Terraform rejects a name that differs.
 
 Nodes pull with their node roles (`AmazonEC2ContainerRegistryPullOnly`), so nothing here grants pull.
 
+## Why one role per service
+
+Least privilege: each pipeline gets only the access its own job needs.
+
+| Pattern | What a compromised service repository can reach |
+|---|---|
+| Access keys stored in GitHub | Whatever the key allows, until someone rotates it |
+| One shared OIDC role | Every repository in the registry |
+| One role per team | Every repository of that team |
+| **One role per service (used here)** | **Its own repository only** |
+
+- No stored AWS keys: the pipeline exchanges its GitHub OIDC token for short-lived credentials.
+- No hand-managed roles: Terraform generates them from `services`. IAM roles are free.
+- Limit: someone who can merge to a service repository's `main` can still push a bad image of that one
+  service. Protect `main` with required reviews in each service repository; IAM cannot cover this.
+
+## Add a service
+
+1. Create the service repository, named `<app>-<service>` (e.g. `loan-portal-notifications-api`).
+2. Get its repository ID (and your owner ID): `gh api repos/<owner>/<repo> --jq '.owner.id, .id'`.
+3. Add one line to `services` in `params/dev/terraform.tfvars`:
+
+   ```hcl
+   "loan-portal-notifications-api" = { github_repository = "<owner>@<owner-id>/loan-portal-notifications-api@<repo-id>" }
+   ```
+
+4. Raise a PR, merge it and apply (below). Terraform adds the ECR repository, its lifecycle rule and its
+   push role; the existing ones do not change.
+5. Put the new `push_role_arns` value in the service repository's `AWS_PUSH_ROLE_ARN` secret.
+
+A new application is the same, one line per service. Terraform rejects a name that differs from the
+repository name, a name without a hyphen, and a repository written without its IDs.
+
+This creates only the registry side. To run the service you also need its build-and-push workflow, its
+values files in the application's deploy repository and an entry in the tenant file in the GitOps
+repository (a new application needs a new deploy repository and tenant file).
+
+If you reuse this platform, replace the whole `services` list with your own repositories.
+
 ## Apply
 
 From the `terraform-apply` workflow, root `registry`, environment `dev`. After the apply, copy each
