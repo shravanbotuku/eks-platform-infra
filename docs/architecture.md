@@ -243,8 +243,8 @@ documented, not built.
 ### Edge protection and security layers
 
 - **AWS WAF** web ACL on the external ALB (`enable_waf`, on by default): AWS managed rule groups (common rule
-  set, known bad inputs, IP reputation) and a per-IP rate limit. Created by Terraform, attached by the Ingress
-  annotation `alb.ingress.kubernetes.io/wafv2-acl-arn`.
+  set, known bad inputs, IP reputation) and a per-IP rate limit. Created by Terraform and attached
+  through the `alb-external` ingress class, so no application can leave it off.
 - **TLS policy** on both ALBs: TLS 1.2 minimum, TLS 1.3 preferred (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
   HTTP only redirects to HTTPS.
 - **ALB access logs** to an encrypted S3 bucket with public access blocked and short lifecycle expiry.

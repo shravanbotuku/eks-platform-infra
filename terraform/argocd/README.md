@@ -64,9 +64,10 @@ Two steps are done once, by hand, so the client secret never enters Git or Terra
 
 The gitops repository copies it into the cluster and creates the web address.
 
-Do this before the root Application is switched on. With a DNS zone the gitops repository expects two entries,
-`platform/<env>/argocd/dex-github` and `platform/<env>/grafana/admin` (keys `admin-user`, `admin-password`). ArgoCD waits
-for each wave to be healthy, so if the first is missing, monitoring and the applications are not installed.
+Do this before the root Application is switched on. With a DNS zone the gitops repository expects
+`platform/<env>/grafana/admin` (keys `admin-user`, `admin-password`), and with GitHub login also
+`platform/<env>/argocd/dex-github`. ArgoCD waits for each wave to be healthy: without the Grafana entry the
+applications are not installed, and without the GitHub entry monitoring is not installed either.
 
 ## What it tells the gitops repository
 
@@ -81,6 +82,10 @@ cluster, network or account identifiers:
 | `karpenterInterruptionQueue` | `settings.interruptionQueue` of the Karpenter chart |
 | `gitopsRevision` | The branch or tag every child Application follows (same as `gitops_revision`) |
 | `domains` | The environment's DNS zone name, only when a zone exists |
+| `imageRegistry` | ECR address put in front of each service's image name |
+| `webAclArn` | Web firewall of the external load balancer; empty when `enable_waf = false` |
+| `accessLogsBucket` | Bucket for the access logs of both load balancers |
+| `argocdGithubLogin` | Whether to copy the GitHub login secret into the cluster |
 | `loadBalancerCidrs` | `external`: public subnet ranges; `internal`: internal load balancer subnet ranges. The tenant network rules let only these ranges reach an edge service. Found by the subnets `Tier` tag. |
 
 ## The root Application is off for now

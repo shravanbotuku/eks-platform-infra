@@ -17,3 +17,6 @@ gitops_root_path        = "root"
 
 # Signs in to ArgoCD with GitHub and is admin. null: local admin account only.
 argocd_admin_github_user_id = "358654615" # shravanbotuku; find yours at https://api.github.com/users/<name>
+
+# Same value as in terraform/network/params/dev: that root creates the firewall, this one hands it to gitops.
+enable_waf = true

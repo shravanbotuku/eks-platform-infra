@@ -88,3 +88,24 @@ locals {
     && lookup(zone.tags, "Layer", "") == "dns"
   ])
 }
+
+data "aws_caller_identity" "current" {}
+data "aws_partition" "current" {}
+
+locals {
+  # The registry root's repositories are in this account and region.
+  image_registry = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.region}.${data.aws_partition.current.dns_suffix}"
+}
+
+# Created by the network root. If enable_waf is true but the firewall is missing,
+# the plan stops here instead of leaving the public load balancer unprotected.
+data "aws_wafv2_web_acl" "external" {
+  count = var.enable_waf ? 1 : 0
+
+  name  = "${local.name_prefix}-external"
+  scope = "REGIONAL"
+}
+
+data "aws_s3_bucket" "alb_logs" {
+  bucket = "${local.name_prefix}-alb-logs-${data.aws_caller_identity.current.account_id}"
+}

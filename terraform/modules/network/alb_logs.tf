@@ -1,5 +1,5 @@
-# Access logs of both load balancers. The load balancer controller turns them on
-# per Ingress with an annotation that names this bucket.
+# Access logs of both load balancers. The gitops repository turns them on in the
+# two ingress classes, which name this bucket.
 resource "aws_s3_bucket" "alb_logs" {
   bucket = "${var.name_prefix}-alb-logs-${data.aws_caller_identity.current.account_id}"
 
