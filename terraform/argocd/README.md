@@ -54,6 +54,8 @@ cluster, network or account identifiers:
 | `region`, `clusterName`, `vpcId` | AWS Load Balancer Controller, ExternalDNS |
 | `karpenterNodeRole` | `role` of the EC2NodeClass |
 | `karpenterInterruptionQueue` | `settings.interruptionQueue` of the Karpenter chart |
+| `gitopsRevision` | The branch or tag every child Application follows (same as `gitops_revision`) |
+| `loadBalancerCidrs` | `external`: public subnet ranges; `internal`: internal load balancer subnet ranges. The tenant network rules let only these ranges reach an edge service. Found by the subnets `Tier` tag. |
 
 ## The root Application is off for now
 

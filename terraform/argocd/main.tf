@@ -21,5 +21,14 @@ module "argocd" {
     vpcId                      = data.aws_vpc.this.id
     karpenterNodeRole          = data.aws_iam_role.karpenter_node.name
     karpenterInterruptionQueue = data.aws_sqs_queue.karpenter_interruption.name
+
+    # The branch or tag every child Application follows, the same as the root's own.
+    gitopsRevision = var.gitops_revision
+
+    # Source ranges of the two load balancers, sorted so the plan stays stable.
+    loadBalancerCidrs = {
+      external = sort([for id in data.aws_subnets.public.ids : data.aws_subnet.load_balancer[id].cidr_block])
+      internal = sort([for id in data.aws_subnets.internal_lb.ids : data.aws_subnet.load_balancer[id].cidr_block])
+    }
   }
 }

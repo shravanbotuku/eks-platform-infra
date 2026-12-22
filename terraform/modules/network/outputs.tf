@@ -14,8 +14,13 @@ output "public_subnet_ids" {
 }
 
 output "private_subnet_ids" {
-  description = "Private subnets (nodes, pods, internal load balancer)."
+  description = "Private subnets (nodes and pods)."
   value       = aws_subnet.private[*].id
+}
+
+output "internal_lb_subnet_ids" {
+  description = "Internal load balancer subnets."
+  value       = aws_subnet.internal_lb[*].id
 }
 
 output "database_subnet_ids" {

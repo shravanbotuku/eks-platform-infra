@@ -10,7 +10,12 @@ variables {
   root_repo_url           = "https://github.com/example/gitops.git"
   root_revision           = "main"
   root_path               = "root"
-  root_values             = { environment = "dev", clusterName = "platform-dev" }
+  root_values = {
+    environment       = "dev"
+    clusterName       = "platform-dev"
+    gitopsRevision    = "main"
+    loadBalancerCidrs = { external = ["10.0.0.0/24", "10.0.1.0/24"], internal = ["10.0.8.0/26", "10.0.8.64/26"] }
+  }
 }
 
 run "single_replica_on_system_nodes" {
@@ -76,6 +81,20 @@ run "root_application_points_at_gitops" {
   assert {
     condition     = yamldecode(helm_release.root[0].values[0]).applications.root.syncPolicy.automated.selfHeal == true
     error_message = "The root Application must self-heal."
+  }
+}
+
+run "root_application_gets_revision_and_load_balancer_ranges" {
+  command = plan
+
+  assert {
+    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.source.helm.valuesObject.gitopsRevision == "main"
+    error_message = "The root chart must receive gitopsRevision."
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.source.helm.valuesObject.loadBalancerCidrs.internal == ["10.0.8.0/26", "10.0.8.64/26"]
+    error_message = "The internal load balancer ranges must reach the root chart as a list."
   }
 }
 

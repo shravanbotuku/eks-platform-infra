@@ -40,6 +40,11 @@ variable "private_subnets" {
   type        = list(string)
 }
 
+variable "internal_lb_subnets" {
+  description = "Internal load balancer subnets, one per zone. Nothing else lives there."
+  type        = list(string)
+}
+
 variable "database_subnets" {
   description = "Database subnets, one per zone."
   type        = list(string)

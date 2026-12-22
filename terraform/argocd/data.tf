@@ -21,3 +21,49 @@ data "aws_iam_role" "karpenter_node" {
 data "aws_sqs_queue" "karpenter_interruption" {
   name = local.name
 }
+
+# The subnets the load balancers sit in, found by their Tier tag. Their ranges go
+# to the gitops repo, which lets only these ranges reach each edge service's port.
+# The private subnets are never passed: the pods live there too, so allowing them
+# would allow every pod.
+data "aws_subnets" "public" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.this.id]
+  }
+
+  tags = { Tier = "public" }
+
+  # An empty list would make the gitops edge rule accept any source, so a missing
+  # or renamed tag must stop the plan instead of silently opening the rule.
+  lifecycle {
+    postcondition {
+      condition     = length(self.ids) > 0
+      error_message = "No subnet with Tier = public in the VPC. Apply the network root first, or check the subnet tags."
+    }
+  }
+}
+
+data "aws_subnets" "internal_lb" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.this.id]
+  }
+
+  tags = { Tier = "internal-lb" }
+
+  # An empty list would make the gitops edge rule accept any source, so a missing
+  # or renamed tag must stop the plan instead of silently opening the rule.
+  lifecycle {
+    postcondition {
+      condition     = length(self.ids) > 0
+      error_message = "No subnet with Tier = internal-lb in the VPC. Apply the network root first, or check the subnet tags."
+    }
+  }
+}
+
+data "aws_subnet" "load_balancer" {
+  for_each = toset(concat(data.aws_subnets.public.ids, data.aws_subnets.internal_lb.ids))
+
+  id = each.value
+}
