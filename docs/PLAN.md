@@ -29,14 +29,22 @@ Platform services in waves, Kyverno policies, tenant and app charts, tenant regi
 
 Admin access to ArgoCD comes with it: the AWS Load Balancer Controller, ExternalDNS and External Secrets in the
 gitops repo, their Pod Identity roles and the ACM certificate in this repo, then the internal ALB at
-`argocd.shravanbotuku.dev` over the VPN and GitHub login through Dex. The DNS provider scope for ExternalDNS is
-decided first (see docs/architecture.md, section 9).
+`argocd.lab.shravanbotuku.dev` over the VPN and GitHub login through Dex.
 
 ## eks-platform-infra (back, after gitops)
 
 | Step | Branch | What |
 |---|---|---|
-| 6 | `feature/tenants` | Tenant root: per-app ECR, IAM, Pod Identity, secrets path, RDS, team access entries |
+| 6 | `feature/service-registries` | ECR repository and GitHub push role per service |
+| 7 | `feature/dns` | Route 53 zone and wildcard certificate, kept between rebuilds |
+| 8 | `feature/addon-roles` | Pod Identity roles for the load balancer controller, ExternalDNS and External Secrets |
+| 9 | `feature/argocd-login` | GitHub login through Dex, Application health check |
+| 10 | `feature/database` | PostgreSQL for loan-review: private, one login per service (`api`, `audit`). Priced before any apply |
+
+The service repos then get their build-and-push workflows, and loan-review `api` and `audit` move from in-memory data
+to PostgreSQL. All of this is written before the platform is rebuilt, so one rebuild covers everything. At the rebuild
+the platform comes up first, then the applications with in-memory data, then the database is switched on, so a failure
+points at one layer.
 
 ## eks-platform-apps (last)
 

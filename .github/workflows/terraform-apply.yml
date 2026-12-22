@@ -14,10 +14,10 @@ on:
         type: choice
         options: [dev, qa, prod]
       root:
-        description: "Root to apply. Order: network, cluster, tenants. registry: any time, dev only. argocd: from an operator machine."
+        description: "Root to apply. Order: network, cluster, tenants. registry, dns: any time. argocd: from an operator machine."
         required: true
         type: choice
-        options: [network, cluster, registry, tenants]
+        options: [network, cluster, registry, dns, tenants]
 
 # Two runs at once would fight over the state; queue them instead.
 # terraform-destroy uses the same group.

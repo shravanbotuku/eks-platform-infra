@@ -15,10 +15,10 @@ on:
         type: choice
         options: [dev, qa, prod]
       root:
-        description: "Root to destroy. Order: argocd (operator machine), tenants, cluster, network. Keep registry between rebuilds."
+        description: "Root to destroy. Order: argocd (operator machine), tenants, cluster, network. Keep registry and dns between rebuilds."
         required: true
         type: choice
-        options: [tenants, cluster, network, registry]
+        options: [tenants, cluster, network, registry, dns]
       confirm:
         description: "Type the environment name again to confirm"
         required: true
