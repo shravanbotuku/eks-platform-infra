@@ -310,7 +310,8 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 - EKS add-ons, versions pinned: VPC CNI (prefix delegation and network policy enabled), CoreDNS, kube-proxy,
   EKS Pod Identity Agent, EBS CSI driver, metrics-server.
 - Pod Identity associations for VPC CNI, EBS CSI, Karpenter, Load Balancer Controller, ExternalDNS, External
-  Secrets. No IRSA.
+  Secrets. No IRSA. The last three are in `modules/addon-roles`: External Secrets reads only
+  `platform/<env>/*`, and the load balancer controller uses the policy its project publishes, unchanged.
 - Nodes: AL2023, IMDSv2 required with hop limit 1 (pods cannot reach node credentials), encrypted gp3 root.
 
 ## 7. Compute
@@ -451,7 +452,8 @@ rollback.
 - Two shared ALBs, external and internal (see section 5). HTTPS only, HTTP redirects to HTTPS.
 - ACM wildcard certificate for the environment's zone (`*.lab.shravanbotuku.dev` for dev), DNS-validated. The zone
   and the certificate persist between sessions (`terraform/dns/`, ADR 22).
-- ExternalDNS writes the records, through a Pod Identity role that can edit only that zone.
+- ExternalDNS writes the records, through a Pod Identity role that can edit only that zone. The cluster root finds the
+  zone by its tags and creates the role only if the zone exists, so apply `dns` before `cluster`.
 - **Why not a token on the main domain:** a Cloudflare API token is scoped to a whole zone, so ExternalDNS holding one
   could change every record of that domain, including the personal website.
 - ArgoCD and Grafana are exposed over HTTPS on the internal ALB, reachable over the Client VPN. With
