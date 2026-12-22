@@ -38,13 +38,13 @@ variable "services" {
   }
 }
 
-variable "images_to_keep" {
-  description = "How many images each repository keeps. Older ones are deleted, so storage stays small."
+variable "releases_to_keep" {
+  description = "How many releases (git-<commit> tags) each repository keeps. Older ones are deleted, so storage stays small."
   type        = number
 
   validation {
-    condition     = var.images_to_keep >= 1
-    error_message = "Keep at least one image."
+    condition     = var.releases_to_keep >= 1
+    error_message = "Keep at least one release."
   }
 }
 

@@ -32,22 +32,41 @@ resource "aws_ecr_repository" "service" {
   force_delete = var.force_delete
 }
 
+# One release is several entries in ECR: the tagged image index, plus one untagged image
+# per CPU type (arm64, amd64). Counting everything would keep far fewer releases than
+# asked for, so rule 1 counts only the release tags (git-<commit>), and rule 2 clears
+# what is left. ECR never expires an image that an index still refers to, so rule 2
+# cannot break a release that is kept.
 resource "aws_ecr_lifecycle_policy" "service" {
   for_each = var.services
 
   repository = aws_ecr_repository.service[each.key].name
 
   policy = jsonencode({
-    rules = [{
-      rulePriority = 1
-      description  = "Keep only the newest ${var.images_to_keep} images"
-      selection = {
-        tagStatus   = "any"
-        countType   = "imageCountMoreThan"
-        countNumber = var.images_to_keep
-      }
-      action = { type = "expire" }
-    }]
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Keep the newest ${var.releases_to_keep} releases"
+        selection = {
+          tagStatus      = "tagged"
+          tagPatternList = ["git-*"]
+          countType      = "imageCountMoreThan"
+          countNumber    = var.releases_to_keep
+        }
+        action = { type = "expire" }
+      },
+      {
+        rulePriority = 2
+        description  = "Remove untagged images a day after they are pushed, unless a kept release uses them"
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = 1
+        }
+        action = { type = "expire" }
+      },
+    ]
   })
 }
 
