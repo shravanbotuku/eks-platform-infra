@@ -14,7 +14,7 @@ on:
         type: choice
         options: [dev, qa, prod]
       root:
-        description: "Terraform root to apply (apply in order: network, cluster, tenants; registry any time, dev only; argocd is applied from an operator machine)"
+        description: "Root to apply. Order: network, cluster, tenants. registry: any time, dev only. argocd: from an operator machine."
         required: true
         type: choice
         options: [network, cluster, registry, tenants]
