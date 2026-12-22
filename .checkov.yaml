@@ -33,3 +33,7 @@ skip-check:
   - CKV_AWS_145 # S3-managed encryption, not KMS: the bucket must exist before any KMS key the other roots create.
   - CKV_AWS_18  # No access logs: they would need a second bucket for one small state bucket.
   - CKV2_AWS_62 # Nothing needs to react to changes in the state bucket.
+
+  # DNS zone (terraform/modules/dns-zone)
+  - CKV2_AWS_38 # No DNSSEC signing: it needs a paid KMS key and a second manual record at the parent domain.
+  - CKV2_AWS_39 # No DNS query logging: it adds a log group and cost, and the zone holds only lab names.
