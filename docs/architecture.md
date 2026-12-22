@@ -81,7 +81,7 @@ terraform/
   modules/            our own reusable modules, plain aws_* resources, no registry modules
                       (no provider or backend blocks)
     network/ eks-cluster/ karpenter/ argocd/ service-registry/ dns-zone/ tenant/
-scripts/              preflight.sh, validate-all.sh, check-names.sh, later up.sh, down.sh, teardown-check.sh
+scripts/              preflight.sh, validate-all.sh, check-names.sh, teardown-check.sh, later up.sh, down.sh
 docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
 evidence/             logs and screenshots from real runs
 ```
@@ -632,9 +632,10 @@ promotion PR and its rollback.
   Karpenter nodes first. Karpenter creates instances, launch templates and instance profiles that are not in
   Terraform state: delete the NodePools and wait for those nodes to go before destroying the `cluster` root,
   or they keep running and the `network` destroy fails on their network interfaces.
-- `scripts/teardown-check.sh`: lists anything billable left (clusters, NAT gateways, load balancers, EIPs,
-  volumes, ENIs, instances, and instance profiles or launch templates tagged for the cluster) and exits
-  non-zero if found.
+- `scripts/teardown-check.sh <env>`: lists anything left that costs money (clusters, instances, NAT gateways, load
+  balancers, volumes, databases, keys and more) or blocks the next rebuild (VPCs, network interfaces, Karpenter's
+  launch templates and instance profiles). Read-only. Exits 1 if something is left and 2 if a check could not run,
+  so a failed login never looks like a clean account.
 - Runbooks in `docs/runbooks/`: EKS version upgrade, add-on upgrade, break-glass access, recovering a stuck
   ArgoCD sync.
 

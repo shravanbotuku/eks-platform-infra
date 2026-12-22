@@ -98,7 +98,7 @@ change in `params/<env>/terraform.tfvars` and a normal reviewed PR.
 Destroy this root before the cluster. Order matters once the gitops repository has deployed things: delete the root
 Application first and wait for ArgoCD to remove what it created (load balancers and volumes cost money), then run
 `scripts/argocd.sh dev destroy`. The root Application has no deletion finalizer on purpose, because it would hang if
-ArgoCD were removed before it. `scripts/teardown-check.sh` (planned) will list anything left.
+ArgoCD were removed before it. After the last root is destroyed, `scripts/teardown-check.sh dev` lists anything left.
 
 ## Upgrading ArgoCD
 
