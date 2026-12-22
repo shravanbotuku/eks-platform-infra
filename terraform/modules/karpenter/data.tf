@@ -7,10 +7,10 @@ locals {
   region     = data.aws_region.current.region
   partition  = data.aws_partition.current.partition
 
-  cluster_arn = "arn:${local.partition}:eks:${local.region}:${local.account_id}:cluster/${var.name}"
+  cluster_arn = "arn:${local.partition}:eks:${local.region}:${local.account_id}:cluster/${var.cluster_name}"
 
   # Instances, volumes and launch templates that Karpenter creates carry these
   # tags. The controller's permissions to change or delete them are limited to
   # resources that carry them, so it cannot touch other clusters or other EC2.
-  cluster_tag = "kubernetes.io/cluster/${var.name}"
+  cluster_tag = "kubernetes.io/cluster/${var.cluster_name}"
 }

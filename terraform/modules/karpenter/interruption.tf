@@ -2,18 +2,18 @@
 # scheduled maintenance, stop or terminate) go to a queue. Karpenter reads it and
 # drains the node before it disappears.
 
-resource "aws_sqs_queue" "interruption" {
-  name                      = var.name
+resource "aws_sqs_queue" "interruption_queue" {
+  name                      = "${var.cluster_name}-karpenter-interruption"
   message_retention_seconds = 300 # an event older than five minutes is no longer useful
   sqs_managed_sse_enabled   = true
 }
 
-data "aws_iam_policy_document" "queue" {
+data "aws_iam_policy_document" "interruption_queue" {
   # Only EventBridge may put messages in the queue.
   statement {
     sid       = "EventBridgeSends"
     actions   = ["sqs:SendMessage"]
-    resources = [aws_sqs_queue.interruption.arn]
+    resources = [aws_sqs_queue.interruption_queue.arn]
 
     principals {
       type        = "Service"
@@ -25,7 +25,7 @@ data "aws_iam_policy_document" "queue" {
     sid       = "DenyInsecureTransport"
     effect    = "Deny"
     actions   = ["sqs:*"]
-    resources = [aws_sqs_queue.interruption.arn]
+    resources = [aws_sqs_queue.interruption_queue.arn]
 
     principals {
       type        = "*"
@@ -40,9 +40,9 @@ data "aws_iam_policy_document" "queue" {
   }
 }
 
-resource "aws_sqs_queue_policy" "interruption" {
-  queue_url = aws_sqs_queue.interruption.url
-  policy    = data.aws_iam_policy_document.queue.json
+resource "aws_sqs_queue_policy" "interruption_queue" {
+  queue_url = aws_sqs_queue.interruption_queue.url
+  policy    = data.aws_iam_policy_document.interruption_queue.json
 }
 
 locals {
@@ -59,8 +59,8 @@ locals {
 resource "aws_cloudwatch_event_rule" "interruption" {
   for_each = local.interruption_events
 
-  name        = "${var.name}-karpenter-${replace(each.key, "_", "-")}"
-  description = "Sends ${each.value.detail_type} events to the Karpenter queue of ${var.name}"
+  name        = "${var.cluster_name}-karpenter-${replace(each.key, "_", "-")}"
+  description = "Sends ${each.value.detail_type} events to the Karpenter queue of ${var.cluster_name}"
 
   event_pattern = jsonencode({
     source        = [each.value.source]
@@ -72,5 +72,5 @@ resource "aws_cloudwatch_event_target" "interruption" {
   for_each = local.interruption_events
 
   rule = aws_cloudwatch_event_rule.interruption[each.key].name
-  arn  = aws_sqs_queue.interruption.arn
+  arn  = aws_sqs_queue.interruption_queue.arn
 }

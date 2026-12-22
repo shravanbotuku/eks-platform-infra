@@ -3,8 +3,8 @@
 # nodes it creates, so it needs this group. Tenant apps never land here.
 
 resource "aws_launch_template" "system" {
-  name_prefix = "${var.name}-system-"
-  description = "System nodes of ${var.name}"
+  name_prefix = "${var.cluster_name}-system-"
+  description = "System nodes of ${var.cluster_name}"
 
   # No image and no user data: EKS picks the AMI from ami_type and
   # release_version and writes the node bootstrap itself.
@@ -30,22 +30,22 @@ resource "aws_launch_template" "system" {
 
   tag_specifications {
     resource_type = "instance"
-    tags          = { Name = "${var.name}-system" }
+    tags          = { Name = "${var.cluster_name}-system" }
   }
 
   tag_specifications {
     resource_type = "volume"
-    tags          = { Name = "${var.name}-system" }
+    tags          = { Name = "${var.cluster_name}-system" }
   }
 }
 
 resource "aws_eks_node_group" "system" {
-  cluster_name    = aws_eks_cluster.this.name
+  cluster_name    = aws_eks_cluster.platform.name
   node_group_name = "system"
   node_role_arn   = aws_iam_role.node.arn
   subnet_ids      = var.subnet_ids
 
-  version         = aws_eks_cluster.this.version
+  version         = aws_eks_cluster.platform.version
   ami_type        = var.node_ami_type
   release_version = var.node_release_version
   capacity_type   = "ON_DEMAND"

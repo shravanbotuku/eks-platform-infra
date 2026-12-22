@@ -79,7 +79,7 @@ terraform/
   modules/            our own reusable modules, plain aws_* resources, no registry modules
                       (no provider or backend blocks)
     network/ eks-cluster/ karpenter/ argocd/ service-registry/ tenant/
-scripts/              preflight.sh, validate-all.sh, later up.sh, down.sh, teardown-check.sh
+scripts/              preflight.sh, validate-all.sh, check-names.sh, later up.sh, down.sh, teardown-check.sh
 docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
 evidence/             logs and screenshots from real runs
 ```
@@ -141,9 +141,31 @@ Production use would also put each environment in its own AWS account (stated in
 
 ## 4. Naming and tags
 
-- Name prefix: `<project>-<env>`, for example `platform-dev`. Cluster name `platform-dev`.
-- IAM roles, KMS aliases, log groups and queues include the cluster name, so two clusters in one account never
-  collide.
+Every name says what the thing is for. New code follows this too; `scripts/check-names.sh` and tflint enforce the
+Terraform part in CI.
+
+**Terraform names** (snake_case):
+
+| What | Rule | Example |
+|---|---|---|
+| Resource and data source | The purpose, never `this`, `main` or `default` | `aws_vpc.platform`, `aws_nat_gateway.private_egress` |
+| Settings of the same thing | The same label as the resource they belong to | `aws_s3_bucket.state`, `aws_s3_bucket_policy.state` |
+| Trust policy document | `<role>_trust` | `push_trust`, `node_trust` |
+| Other policy document | The label of the policy it fills | `aws_iam_role_policy.push`, `aws_iam_policy_document.push` |
+| Module call | The module folder name | `module "service_registry"` |
+| Local, variable, output | A full noun, never a bare `name` | `name_prefix`, `push_role_names` |
+| Account, region, partition lookups | `current`, the only use of that word | `data.aws_region.current` |
+
+**AWS names** (lower case with dashes): `<project>-<env>-<purpose>`, for example `platform-dev-karpenter-interruption`.
+
+- Only the VPC and the EKS cluster use the bare prefix, `platform-dev`: the prefix is their name.
+- Subnets, NAT gateways and other per-zone resources end in the zone: `platform-dev-private-us-east-1a`.
+- S3 buckets end in the account ID, because bucket names are global.
+- The registry is account-wide, so it has no environment: repositories are named after their service repository, and
+  push roles `<project>-ecr-push-<service>`.
+- IAM roles, KMS aliases, log groups and queues carry the prefix, so two clusters in one account never collide.
+- State keys: `<env>/<root>.tfstate`.
+
 - Default tags on every AWS resource: `Project`, `Environment`, `Layer`, `ManagedBy=terraform`, `Repository`.
 
 ## 5. Network
@@ -253,7 +275,7 @@ The load balancer controller creates and links the ALB SGs; Terraform owns the n
 
 VPC, 9 subnets, 5 route tables, internet gateway, 1 NAT gateway and its Elastic IP, S3 gateway endpoint,
 flow logs to a KMS-encrypted log group, locked default security group, database subnet NACL, WAF web ACL,
-ALB access-log bucket, and the platform KMS key used by later layers. Cost while up: about $0.045/hour for the
+ALB access-log bucket, and the network layer KMS key. Cost while up: about $0.045/hour for the
 NAT, about $0.01/hour for WAF, plus small log costs.
 
 ### Later (not built in v1)

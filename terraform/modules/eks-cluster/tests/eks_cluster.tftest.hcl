@@ -30,7 +30,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name               = "test"
+  cluster_name       = "test"
   kubernetes_version = "1.36"
   subnet_ids         = ["subnet-a", "subnet-b", "subnet-c"]
   admin_role_arns    = ["arn:aws:iam::111111111111:role/admin"]
@@ -59,7 +59,7 @@ run "api_is_private_only" {
   command = plan
 
   assert {
-    condition     = aws_eks_cluster.this.vpc_config[0].endpoint_public_access == false && aws_eks_cluster.this.vpc_config[0].endpoint_private_access == true
+    condition     = aws_eks_cluster.platform.vpc_config[0].endpoint_public_access == false && aws_eks_cluster.platform.vpc_config[0].endpoint_private_access == true
     error_message = "The API endpoint must be private only."
   }
 }
@@ -68,12 +68,12 @@ run "access_is_through_access_entries_only" {
   command = plan
 
   assert {
-    condition     = aws_eks_cluster.this.access_config[0].authentication_mode == "API"
+    condition     = aws_eks_cluster.platform.access_config[0].authentication_mode == "API"
     error_message = "Authentication must use access entries only, no aws-auth ConfigMap."
   }
 
   assert {
-    condition     = aws_eks_cluster.this.access_config[0].bootstrap_cluster_creator_admin_permissions == false
+    condition     = aws_eks_cluster.platform.access_config[0].bootstrap_cluster_creator_admin_permissions == false
     error_message = "The role that creates the cluster must not get admin automatically."
   }
 
@@ -87,12 +87,12 @@ run "secrets_are_encrypted_and_support_stays_standard" {
   command = plan
 
   assert {
-    condition     = contains(aws_eks_cluster.this.encryption_config[0].resources, "secrets")
+    condition     = contains(aws_eks_cluster.platform.encryption_config[0].resources, "secrets")
     error_message = "Kubernetes Secrets must be encrypted with the cluster KMS key."
   }
 
   assert {
-    condition     = aws_eks_cluster.this.upgrade_policy[0].support_type == "STANDARD"
+    condition     = aws_eks_cluster.platform.upgrade_policy[0].support_type == "STANDARD"
     error_message = "The cluster must not move to paid extended support."
   }
 

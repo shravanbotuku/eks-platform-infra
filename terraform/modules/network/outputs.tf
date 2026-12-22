@@ -1,11 +1,11 @@
 output "vpc_id" {
   description = "VPC ID."
-  value       = aws_vpc.this.id
+  value       = aws_vpc.platform.id
 }
 
 output "vpc_cidr" {
   description = "VPC address range."
-  value       = aws_vpc.this.cidr_block
+  value       = aws_vpc.platform.cidr_block
 }
 
 output "public_subnet_ids" {
@@ -30,7 +30,7 @@ output "database_subnet_ids" {
 
 output "database_subnet_group_name" {
   description = "RDS subnet group over the database subnets."
-  value       = aws_db_subnet_group.this.name
+  value       = aws_db_subnet_group.database.name
 }
 
 output "nat_public_ips" {
@@ -39,8 +39,8 @@ output "nat_public_ips" {
 }
 
 output "kms_key_arn" {
-  description = "Platform KMS key, used by the later layers."
-  value       = aws_kms_key.platform.arn
+  description = "KMS key of the network layer, used for the flow logs."
+  value       = aws_kms_key.network.arn
 }
 
 output "waf_web_acl_arn" {

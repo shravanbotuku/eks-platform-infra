@@ -1,31 +1,31 @@
 output "cluster_name" {
   description = "Cluster name."
-  value       = module.eks.cluster_name
+  value       = module.eks_cluster.cluster_name
 }
 
 output "cluster_version" {
   description = "Kubernetes version of the control plane."
-  value       = module.eks.cluster_version
+  value       = module.eks_cluster.cluster_version
 }
 
 output "cluster_endpoint" {
   description = "Private API endpoint. Reachable only from inside the VPC."
-  value       = module.eks.cluster_endpoint
+  value       = module.eks_cluster.cluster_endpoint
 }
 
 output "cluster_security_group_id" {
   description = "Security group of the control plane and the nodes."
-  value       = module.eks.cluster_security_group_id
+  value       = module.eks_cluster.cluster_security_group_id
 }
 
 output "node_role_arn" {
   description = "IAM role of the system nodes."
-  value       = module.eks.node_role_arn
+  value       = module.eks_cluster.node_role_arn
 }
 
 output "kms_key_arn" {
   description = "Cluster KMS key."
-  value       = module.eks.kms_key_arn
+  value       = module.eks_cluster.kms_key_arn
 }
 
 output "karpenter_node_role_name" {

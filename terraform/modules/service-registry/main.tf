@@ -5,10 +5,10 @@
 # eks-cluster and karpenter modules), so nothing here grants pull access.
 
 locals {
-  role_names = { for k in keys(var.services) : k => "${var.name}-ecr-push-${k}" }
+  push_role_names = { for k in keys(var.services) : k => "${var.name_prefix}-ecr-push-${k}" }
 }
 
-resource "aws_ecr_repository" "this" {
+resource "aws_ecr_repository" "service" {
   for_each = var.services
 
   name = each.key
@@ -32,10 +32,10 @@ resource "aws_ecr_repository" "this" {
   force_delete = var.force_delete
 }
 
-resource "aws_ecr_lifecycle_policy" "this" {
+resource "aws_ecr_lifecycle_policy" "service" {
   for_each = var.services
 
-  repository = aws_ecr_repository.this[each.key].name
+  repository = aws_ecr_repository.service[each.key].name
 
   policy = jsonencode({
     rules = [{
@@ -82,7 +82,7 @@ data "aws_iam_policy_document" "push_trust" {
 resource "aws_iam_role" "push" {
   for_each = var.services
 
-  name                 = local.role_names[each.key]
+  name                 = local.push_role_names[each.key]
   assume_role_policy   = data.aws_iam_policy_document.push_trust[each.key].json
   max_session_duration = 3600
 }
@@ -111,7 +111,7 @@ data "aws_iam_policy_document" "push" {
       "ecr:DescribeImages",            # find the digest of what was pushed
       "ecr:DescribeImageScanFindings", # wait for and read the scan result
     ]
-    resources = [aws_ecr_repository.this[each.key].arn]
+    resources = [aws_ecr_repository.service[each.key].arn]
   }
 }
 

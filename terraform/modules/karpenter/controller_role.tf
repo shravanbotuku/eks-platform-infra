@@ -2,7 +2,7 @@
 # account with EKS Pod Identity. The permissions are split into five policies by
 # purpose, so each one can be read on its own.
 
-data "aws_iam_policy_document" "controller_assume" {
+data "aws_iam_policy_document" "controller_trust" {
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession"]
 
@@ -14,12 +14,12 @@ data "aws_iam_policy_document" "controller_assume" {
 }
 
 resource "aws_iam_role" "controller" {
-  name               = "${var.name}-karpenter-controller"
-  assume_role_policy = data.aws_iam_policy_document.controller_assume.json
+  name               = "${var.cluster_name}-karpenter-controller"
+  assume_role_policy = data.aws_iam_policy_document.controller_trust.json
 }
 
 resource "aws_eks_pod_identity_association" "controller" {
-  cluster_name    = var.name
+  cluster_name    = var.cluster_name
   namespace       = var.namespace
   service_account = var.service_account
   role_arn        = aws_iam_role.controller.arn
@@ -83,7 +83,7 @@ data "aws_iam_policy_document" "node_lifecycle" {
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/eks:eks-cluster-name"
-      values   = [var.name]
+      values   = [var.cluster_name]
     }
 
     condition {
@@ -108,7 +108,7 @@ data "aws_iam_policy_document" "node_lifecycle" {
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/eks:eks-cluster-name"
-      values   = [var.name]
+      values   = [var.cluster_name]
     }
 
     condition {
@@ -145,7 +145,7 @@ data "aws_iam_policy_document" "node_lifecycle" {
     condition {
       test     = "StringEqualsIfExists"
       variable = "aws:RequestTag/eks:eks-cluster-name"
-      values   = [var.name]
+      values   = [var.cluster_name]
     }
 
     condition {
@@ -226,7 +226,7 @@ data "aws_iam_policy_document" "iam_integration" {
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/eks:eks-cluster-name"
-      values   = [var.name]
+      values   = [var.cluster_name]
     }
 
     condition {
@@ -268,7 +268,7 @@ data "aws_iam_policy_document" "iam_integration" {
     condition {
       test     = "StringEquals"
       variable = "aws:RequestTag/eks:eks-cluster-name"
-      values   = [var.name]
+      values   = [var.cluster_name]
     }
 
     condition {
@@ -347,7 +347,7 @@ data "aws_iam_policy_document" "interruption" {
   statement {
     sid       = "ReadInterruptionQueue"
     actions   = ["sqs:DeleteMessage", "sqs:GetQueueUrl", "sqs:ReceiveMessage"]
-    resources = [aws_sqs_queue.interruption.arn]
+    resources = [aws_sqs_queue.interruption_queue.arn]
   }
 }
 

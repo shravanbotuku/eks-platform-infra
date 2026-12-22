@@ -1,4 +1,4 @@
-variable "name" {
+variable "cluster_name" {
   description = "Cluster name. Also the discovery tag value and the prefix of every resource name."
   type        = string
 }

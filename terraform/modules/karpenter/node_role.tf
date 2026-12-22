@@ -1,7 +1,7 @@
 # The role that nodes created by Karpenter run as. Karpenter makes the EC2
 # instance profile itself from this role, so the EC2NodeClass only names the role.
 
-data "aws_iam_policy_document" "node_assume" {
+data "aws_iam_policy_document" "node_trust" {
   statement {
     actions = ["sts:AssumeRole"]
 
@@ -13,8 +13,8 @@ data "aws_iam_policy_document" "node_assume" {
 }
 
 resource "aws_iam_role" "node" {
-  name               = "${var.name}-karpenter-node"
-  assume_role_policy = data.aws_iam_policy_document.node_assume.json
+  name               = "${var.cluster_name}-karpenter-node"
+  assume_role_policy = data.aws_iam_policy_document.node_trust.json
 }
 
 # Same three policies as the system node group: no CNI policy here either. The
@@ -34,7 +34,7 @@ resource "aws_iam_role_policy_attachment" "node" {
 # Lets a node using this role join the cluster. EC2_LINUX needs no policy
 # association: it only grants the node identity, not any Kubernetes permissions.
 resource "aws_eks_access_entry" "node" {
-  cluster_name  = var.name
+  cluster_name  = var.cluster_name
   principal_arn = aws_iam_role.node.arn
   type          = "EC2_LINUX"
 }
@@ -43,5 +43,5 @@ resource "aws_eks_access_entry" "node" {
 resource "aws_ec2_tag" "discovery" {
   resource_id = var.cluster_security_group_id
   key         = "karpenter.sh/discovery"
-  value       = var.name
+  value       = var.cluster_name
 }

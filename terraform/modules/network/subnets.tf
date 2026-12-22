@@ -2,7 +2,7 @@
 resource "aws_subnet" "public" {
   count = length(var.azs)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.platform.id
   cidr_block        = var.public_subnets[count.index]
   availability_zone = var.azs[count.index]
 
@@ -10,7 +10,7 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = false
 
   tags = {
-    Name                     = "${var.name}-public-${var.azs[count.index]}"
+    Name                     = "${var.name_prefix}-public-${var.azs[count.index]}"
     Tier                     = "public"
     "kubernetes.io/role/elb" = "1" # the load balancer controller puts the external ALB here
   }
@@ -20,14 +20,14 @@ resource "aws_subnet" "public" {
 resource "aws_subnet" "private" {
   count = length(var.azs)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.platform.id
   cidr_block        = var.private_subnets[count.index]
   availability_zone = var.azs[count.index]
 
   tags = {
-    Name                     = "${var.name}-private-${var.azs[count.index]}"
+    Name                     = "${var.name_prefix}-private-${var.azs[count.index]}"
     Tier                     = "private"
-    "karpenter.sh/discovery" = var.name # unique per cluster, so Karpenter finds only these
+    "karpenter.sh/discovery" = var.name_prefix # unique per cluster, so Karpenter finds only these
   }
 }
 
@@ -39,12 +39,12 @@ resource "aws_subnet" "private" {
 resource "aws_subnet" "internal_lb" {
   count = length(var.azs)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.platform.id
   cidr_block        = var.internal_lb_subnets[count.index]
   availability_zone = var.azs[count.index]
 
   tags = {
-    Name                              = "${var.name}-internal-lb-${var.azs[count.index]}"
+    Name                              = "${var.name_prefix}-internal-lb-${var.azs[count.index]}"
     Tier                              = "internal-lb"
     "kubernetes.io/role/internal-elb" = "1" # the internal ALB goes here
   }
@@ -54,21 +54,21 @@ resource "aws_subnet" "internal_lb" {
 resource "aws_subnet" "database" {
   count = length(var.azs)
 
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.platform.id
   cidr_block        = var.database_subnets[count.index]
   availability_zone = var.azs[count.index]
 
   tags = {
-    Name = "${var.name}-database-${var.azs[count.index]}"
+    Name = "${var.name_prefix}-database-${var.azs[count.index]}"
     Tier = "database"
   }
 }
 
 # Ready for RDS in the tenants layer.
-resource "aws_db_subnet_group" "this" {
-  name        = var.name
-  description = "Database subnets of ${var.name}"
+resource "aws_db_subnet_group" "database" {
+  name        = "${var.name_prefix}-database"
+  description = "Database subnets of ${var.name_prefix}"
   subnet_ids  = aws_subnet.database[*].id
 
-  tags = { Name = var.name }
+  tags = { Name = "${var.name_prefix}-database" }
 }

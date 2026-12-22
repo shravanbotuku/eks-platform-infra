@@ -1,6 +1,6 @@
 # --- Cluster role: used by the EKS control plane -----------------------------
 
-data "aws_iam_policy_document" "cluster_assume" {
+data "aws_iam_policy_document" "cluster_trust" {
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession"]
 
@@ -12,8 +12,8 @@ data "aws_iam_policy_document" "cluster_assume" {
 }
 
 resource "aws_iam_role" "cluster" {
-  name               = "${var.name}-eks-cluster"
-  assume_role_policy = data.aws_iam_policy_document.cluster_assume.json
+  name               = "${var.cluster_name}-eks-cluster"
+  assume_role_policy = data.aws_iam_policy_document.cluster_trust.json
 }
 
 resource "aws_iam_role_policy_attachment" "cluster" {
@@ -37,7 +37,7 @@ resource "aws_iam_role_policy" "cluster_kms" {
 
 # --- Node role: used by the system nodes --------------------------------------
 
-data "aws_iam_policy_document" "node_assume" {
+data "aws_iam_policy_document" "node_trust" {
   statement {
     actions = ["sts:AssumeRole"]
 
@@ -49,8 +49,8 @@ data "aws_iam_policy_document" "node_assume" {
 }
 
 resource "aws_iam_role" "node" {
-  name               = "${var.name}-eks-system-node"
-  assume_role_policy = data.aws_iam_policy_document.node_assume.json
+  name               = "${var.cluster_name}-eks-system-node"
+  assume_role_policy = data.aws_iam_policy_document.node_trust.json
 }
 
 # No CNI policy here: the VPC CNI gets its own role through Pod Identity below,
@@ -68,7 +68,7 @@ resource "aws_iam_role_policy_attachment" "node" {
 
 # --- Pod Identity roles: one per add-on that calls AWS ------------------------
 
-data "aws_iam_policy_document" "pod_identity_assume" {
+data "aws_iam_policy_document" "pod_identity_trust" {
   statement {
     actions = ["sts:AssumeRole", "sts:TagSession"]
 
@@ -80,8 +80,8 @@ data "aws_iam_policy_document" "pod_identity_assume" {
 }
 
 resource "aws_iam_role" "vpc_cni" {
-  name               = "${var.name}-vpc-cni"
-  assume_role_policy = data.aws_iam_policy_document.pod_identity_assume.json
+  name               = "${var.cluster_name}-vpc-cni"
+  assume_role_policy = data.aws_iam_policy_document.pod_identity_trust.json
 }
 
 resource "aws_iam_role_policy_attachment" "vpc_cni" {
@@ -90,8 +90,8 @@ resource "aws_iam_role_policy_attachment" "vpc_cni" {
 }
 
 resource "aws_iam_role" "ebs_csi" {
-  name               = "${var.name}-ebs-csi"
-  assume_role_policy = data.aws_iam_policy_document.pod_identity_assume.json
+  name               = "${var.cluster_name}-ebs-csi"
+  assume_role_policy = data.aws_iam_policy_document.pod_identity_trust.json
 }
 
 resource "aws_iam_role_policy_attachment" "ebs_csi" {

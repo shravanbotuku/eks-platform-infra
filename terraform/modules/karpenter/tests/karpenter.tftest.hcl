@@ -30,7 +30,7 @@ mock_provider "aws" {
 }
 
 variables {
-  name                      = "test"
+  cluster_name              = "test"
   cluster_security_group_id = "sg-0123456789abcdef0"
 }
 
@@ -66,7 +66,7 @@ run "interruption_events_reach_an_encrypted_queue" {
   command = plan
 
   assert {
-    condition     = aws_sqs_queue.interruption.sqs_managed_sse_enabled == true && aws_sqs_queue.interruption.message_retention_seconds == 300
+    condition     = aws_sqs_queue.interruption_queue.sqs_managed_sse_enabled == true && aws_sqs_queue.interruption_queue.message_retention_seconds == 300
     error_message = "The queue must be encrypted and keep messages for five minutes."
   }
 

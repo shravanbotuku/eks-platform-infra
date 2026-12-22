@@ -2,10 +2,10 @@
 # this is a second wall at the subnet edge. It allows only the database port
 # from the private subnets, and the replies back to them. Everything else is denied.
 resource "aws_network_acl" "database" {
-  vpc_id     = aws_vpc.this.id
+  vpc_id     = aws_vpc.platform.id
   subnet_ids = aws_subnet.database[*].id
 
-  tags = { Name = "${var.name}-database" }
+  tags = { Name = "${var.name_prefix}-database" }
 }
 
 resource "aws_network_acl_rule" "database_in" {

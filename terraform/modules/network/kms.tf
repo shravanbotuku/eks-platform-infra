@@ -2,21 +2,21 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 data "aws_partition" "current" {}
 
-# One customer-managed key for the platform: flow logs here, and later EKS
-# secrets and control-plane logs. Rotated every year automatically.
-resource "aws_kms_key" "platform" {
-  description             = "${var.name} platform key"
+# One customer-managed key for the network layer (flow logs). The cluster has its own
+# key in the eks-cluster module. Rotated every year automatically.
+resource "aws_kms_key" "network" {
+  description             = "${var.name_prefix} network key"
   enable_key_rotation     = true
   deletion_window_in_days = 7 # the lab is torn down often; production would use 30
-  policy                  = data.aws_iam_policy_document.kms.json
+  policy                  = data.aws_iam_policy_document.network.json
 }
 
-resource "aws_kms_alias" "platform" {
-  name          = "alias/${var.name}"
-  target_key_id = aws_kms_key.platform.key_id
+resource "aws_kms_alias" "network" {
+  name          = "alias/${var.name_prefix}-network"
+  target_key_id = aws_kms_key.network.key_id
 }
 
-data "aws_iam_policy_document" "kms" {
+data "aws_iam_policy_document" "network" {
   # The account manages the key, and IAM policies decide who may use it.
   statement {
     sid       = "AccountAdministers"

@@ -1,7 +1,7 @@
 module "network" {
   source = "../modules/network"
 
-  name = "${var.project}-${var.environment}" # also the EKS cluster name
+  name_prefix = "${var.project}-${var.environment}" # also the EKS cluster name
 
   vpc_cidr            = var.vpc_cidr
   azs                 = var.azs

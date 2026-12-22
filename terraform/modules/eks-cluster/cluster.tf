@@ -6,8 +6,8 @@ resource "aws_cloudwatch_log_group" "cluster" {
   kms_key_id        = aws_kms_key.cluster.arn
 }
 
-resource "aws_eks_cluster" "this" {
-  name     = var.name
+resource "aws_eks_cluster" "platform" {
+  name     = var.cluster_name
   version  = var.kubernetes_version
   role_arn = aws_iam_role.cluster.arn
 
@@ -58,7 +58,7 @@ resource "aws_eks_cluster" "this" {
 resource "aws_eks_access_entry" "admin" {
   for_each = toset(var.admin_role_arns)
 
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   principal_arn = each.value
   type          = "STANDARD"
 }
@@ -66,7 +66,7 @@ resource "aws_eks_access_entry" "admin" {
 resource "aws_eks_access_policy_association" "admin" {
   for_each = toset(var.admin_role_arns)
 
-  cluster_name  = aws_eks_cluster.this.name
+  cluster_name  = aws_eks_cluster.platform.name
   principal_arn = aws_eks_access_entry.admin[each.value].principal_arn
   policy_arn    = "arn:${local.partition}:eks::aws:cluster-access-policy/AmazonEKSClusterAdminPolicy"
 

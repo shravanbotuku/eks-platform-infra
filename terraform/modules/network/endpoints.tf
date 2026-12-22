@@ -1,13 +1,13 @@
 # S3 gateway endpoint: free. Container image layers from ECR are stored in S3,
 # so image pulls skip the NAT gateway and its per-GB charge.
 resource "aws_vpc_endpoint" "s3" {
-  vpc_id            = aws_vpc.this.id
+  vpc_id            = aws_vpc.platform.id
   service_name      = "com.amazonaws.${data.aws_region.current.region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = aws_route_table.private[*].id
 
   tags = {
-    Name = "${var.name}-s3"
+    Name = "${var.name_prefix}-s3"
   }
 }
 
@@ -20,12 +20,12 @@ locals {
 resource "aws_security_group" "endpoints" {
   count = var.enable_interface_endpoints ? 1 : 0
 
-  name        = "${var.name}-endpoints"
+  name        = "${var.name_prefix}-endpoints"
   description = "Interface endpoints: HTTPS from inside the VPC"
-  vpc_id      = aws_vpc.this.id
+  vpc_id      = aws_vpc.platform.id
 
   tags = {
-    Name = "${var.name}-endpoints"
+    Name = "${var.name_prefix}-endpoints"
   }
 }
 
@@ -43,7 +43,7 @@ resource "aws_vpc_security_group_ingress_rule" "endpoints_https" {
 resource "aws_vpc_endpoint" "interface" {
   for_each = local.interface_endpoint_services
 
-  vpc_id              = aws_vpc.this.id
+  vpc_id              = aws_vpc.platform.id
   service_name        = "com.amazonaws.${data.aws_region.current.region}.${each.key}"
   vpc_endpoint_type   = "Interface"
   subnet_ids          = aws_subnet.private[*].id
@@ -51,6 +51,6 @@ resource "aws_vpc_endpoint" "interface" {
   private_dns_enabled = true
 
   tags = {
-    Name = "${var.name}-${each.key}"
+    Name = "${var.name_prefix}-${each.key}"
   }
 }

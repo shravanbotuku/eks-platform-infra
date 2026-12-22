@@ -1,31 +1,31 @@
 output "cluster_name" {
   description = "Cluster name."
-  value       = aws_eks_cluster.this.name
+  value       = aws_eks_cluster.platform.name
 }
 
 output "cluster_arn" {
   description = "Cluster ARN."
-  value       = aws_eks_cluster.this.arn
+  value       = aws_eks_cluster.platform.arn
 }
 
 output "cluster_version" {
   description = "Kubernetes version of the control plane."
-  value       = aws_eks_cluster.this.version
+  value       = aws_eks_cluster.platform.version
 }
 
 output "cluster_endpoint" {
   description = "Private API endpoint. Reachable only from inside the VPC."
-  value       = aws_eks_cluster.this.endpoint
+  value       = aws_eks_cluster.platform.endpoint
 }
 
 output "cluster_certificate_authority" {
   description = "Base64 CA certificate of the API server."
-  value       = aws_eks_cluster.this.certificate_authority[0].data
+  value       = aws_eks_cluster.platform.certificate_authority[0].data
 }
 
 output "cluster_security_group_id" {
   description = "Security group EKS created for the control plane and the nodes."
-  value       = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
+  value       = aws_eks_cluster.platform.vpc_config[0].cluster_security_group_id
 }
 
 output "node_role_arn" {

@@ -1,4 +1,4 @@
-variable "name" {
+variable "name_prefix" {
   description = "Prefix for the push role names, e.g. \"platform\"."
   type        = string
 }
