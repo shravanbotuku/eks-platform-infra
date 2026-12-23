@@ -1,0 +1,2 @@
+argocd: http 200, tls_verify 0, tls 1.076262s, total 1.328896s
+grafana: http 302, tls_verify 0, tls 1.051118s, total 1.298213s

@@ -1,0 +1,3 @@
+2026-12-23T12:09:23Z
+# A pod that passes Pod Security "restricted" but uses :latest from a public registry, server dry run
+Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail-3da23514" denied the request: Policy require-read-only-root-fs failed: Set securityContext.readOnlyRootFilesystem: true on every container.; Policy disallow-latest-tag failed: Use an image with a fixed tag or a digest, not latest and not untagged.

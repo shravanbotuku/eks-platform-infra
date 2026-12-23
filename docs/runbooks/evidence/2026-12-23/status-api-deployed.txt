@@ -1,0 +1,26 @@
+status-api: PR 6 merged 2026-12-23T12:28:57Z, ArgoCD synced 12:30:38Z
+NAME                                CREATED                READY_SINCE            NODE
+applications-api-84974956fd-rd74t   2026-12-23T12:16:26Z   2026-12-23T12:16:31Z   ip-10-0-25-219.ec2.internal
+applications-api-84974956fd-v7p26   2026-12-23T12:16:31Z   2026-12-23T12:16:33Z   ip-10-0-25-219.ec2.internal
+status-api-778bc547c7-xgn8m         2026-12-23T12:30:53Z   2026-12-23T12:31:44Z   ip-10-0-62-5.ec2.internal
+status-api-778bc547c7-ztxxw         2026-12-23T12:30:38Z   2026-12-23T12:30:43Z   ip-10-0-41-17.ec2.internal
+
+65s         Normal    Created                        pod/status-api-778bc547c7-ztxxw            Container created
+65s         Normal    Started                        pod/status-api-778bc547c7-ztxxw            Container started
+55s         Normal    ScalingReplicaSet              deployment/status-api                      Scaled up replica set status-api-778bc547c7 from 1 to 2
+55s         Normal    SuccessfulRescale              horizontalpodautoscaler/status-api         New size: 2; reason: Current number of replicas below Spec.MinReplicas
+55s         Normal    SuccessfulCreate               replicaset/status-api-778bc547c7           Created pod: status-api-778bc547c7-xgn8m
+54s         Normal    Nominated                      pod/status-api-778bc547c7-xgn8m            Pod should schedule on: nodeclaim/general-tqzwv
+25s         Warning   FailedGetResourceMetric        horizontalpodautoscaler/status-api         failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+25s         Warning   FailedComputeMetricsReplicas   horizontalpodautoscaler/status-api         invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)
+11s         Normal    Pulling                        pod/status-api-778bc547c7-xgn8m            Pulling image "<acct>.dkr.ecr.us-east-1.amazonaws.com/loan-portal-status-api@sha256:31287601e91fea4976f02c7904f934236f2faf6c734279a7d9e631b0c0212d6c"
+11s         Normal    TaintManagerEviction           pod/status-api-778bc547c7-xgn8m            Cancelling deletion of Pod loan-portal/status-api-778bc547c7-xgn8m
+4s          Normal    Pulled                         pod/status-api-778bc547c7-xgn8m            Successfully pulled image "<acct>.dkr.ecr.us-east-1.amazonaws.com/loan-portal-status-api@sha256:31287601e91fea4976f02c7904f934236f2faf6c734279a7d9e631b0c0212d6c" in 7.331s (7.331s including waiting). Image size: 61531479 bytes.
+4s          Warning   Unhealthy                      pod/status-api-778bc547c7-xgn8m            Readiness probe failed: Get "http://10.0.59.112:8080/readyz": dial tcp 10.0.59.112:8080: connect: connection refused
+4s          Normal    Started                        pod/status-api-778bc547c7-xgn8m            Container started
+4s          Normal    Created                        pod/status-api-778bc547c7-xgn8m            Container created
+
+NAME            TYPE        CAPACITY   ZONE         NODE                          READY   AGE
+general-9wcmr   t3.small    spot       us-east-1a   ip-10-0-25-219.ec2.internal   True    112m
+general-gdvpw   t3a.small   spot       us-east-1b   ip-10-0-41-17.ec2.internal    True    112m
+general-tqzwv   t3a.small   spot       us-east-1c   ip-10-0-62-5.ec2.internal     True    57s

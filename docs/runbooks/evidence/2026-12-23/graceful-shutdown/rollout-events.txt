@@ -1,0 +1,20 @@
+2026-12-23T15:58:51Z   SuccessfulCreate               web-67c4bf4c6d                      Created pod: web-67c4bf4c6d-9chzb
+2026-12-23T15:58:51Z   ScalingReplicaSet              web                                 Scaled up replica set web-67c4bf4c6d from 0 to 1
+2026-12-23T15:58:55Z   SuccessfulDelete               web-6bbc6cd57c                      Deleted pod: web-6bbc6cd57c-sh4vn
+2026-12-23T15:58:55Z   ScalingReplicaSet              web                                 Scaled down replica set web-6bbc6cd57c from 2 to 1
+2026-12-23T15:58:55Z   Killing                        web-6bbc6cd57c-sh4vn                Stopping container app
+2026-12-23T15:58:55Z   ScalingReplicaSet              web                                 Scaled up replica set web-67c4bf4c6d from 1 to 2
+2026-12-23T15:58:55Z   SuccessfulCreate               web-67c4bf4c6d                      Created pod: web-67c4bf4c6d-zlmlc
+2026-12-23T15:58:57Z   SuccessfulDelete               web-6bbc6cd57c                      Deleted pod: web-6bbc6cd57c-flq2r
+2026-12-23T15:58:57Z   Killing                        web-6bbc6cd57c-flq2r                Stopping container app
+2026-12-23T15:58:57Z   ScalingReplicaSet              web                                 Scaled down replica set web-6bbc6cd57c from 1 to 0
+2026-12-23T16:32:16Z   ScalingReplicaSet              web                                 Scaled up replica set web-54fccc64d from 0 to 1
+2026-12-23T16:32:16Z   SuccessfulCreate               web-54fccc64d                       Created pod: web-54fccc64d-ldb2c
+2026-12-23T16:32:19Z   SuccessfulCreate               web-54fccc64d                       Created pod: web-54fccc64d-swclz
+2026-12-23T16:32:19Z   ScalingReplicaSet              web                                 Scaled up replica set web-54fccc64d from 1 to 2
+2026-12-23T16:32:19Z   ScalingReplicaSet              web                                 Scaled down replica set web-5fc9bf9c75 from 2 to 1
+2026-12-23T16:32:19Z   SuccessfulDelete               web-5fc9bf9c75                      Deleted pod: web-5fc9bf9c75-rfjnb
+2026-12-23T16:32:19Z   Killing                        web-5fc9bf9c75-rfjnb                Stopping container app
+2026-12-23T16:32:21Z   Killing                        web-5fc9bf9c75-m7gf8                Stopping container app
+2026-12-23T16:32:21Z   SuccessfulDelete               web-5fc9bf9c75                      Deleted pod: web-5fc9bf9c75-m7gf8
+2026-12-23T16:32:21Z   ScalingReplicaSet              web                                 Scaled down replica set web-5fc9bf9c75 from 1 to 0

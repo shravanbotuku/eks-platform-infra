@@ -1,0 +1,2 @@
+{"EventId":0,"LogLevel":"Warning","Category":"Audit.StoreStarter","Message":"store not ready, retrying in 2s: NpgsqlException Exception while reading from stream","State":{"seconds":2,"error":"NpgsqlException","message":"Exception while reading from stream","{OriginalFormat}":"store not ready, retrying in {seconds}s: {error} {me
+{"EventId":0,"LogLevel":"Information","Category":"Audit.StoreStarter","Message":"store ready","State":{"{OriginalFormat}":"store ready"},"Scopes":[]}

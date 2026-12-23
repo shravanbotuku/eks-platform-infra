@@ -1,0 +1,22 @@
+NAME                           SYNC STATUS   HEALTH STATUS
+aws-load-balancer-controller   Synced        Healthy
+database-loan-review           Synced        Healthy
+external-dns                   Synced        Healthy
+external-secrets               Synced        Healthy
+karpenter                      Synced        Healthy
+kyverno                        Synced        Healthy
+kyverno-policies               Synced        Healthy
+loan-portal-applications-api   Synced        Healthy
+loan-portal-status-api         Synced        Healthy
+loan-portal-web                Synced        Healthy
+loan-review-api                Synced        Healthy
+loan-review-audit              Synced        Healthy
+loan-review-decision-engine    Synced        Healthy
+monitoring                     Synced        Healthy
+platform-config                Synced        Healthy
+root                           Synced        Healthy
+tenant-loan-portal             Synced        Healthy
+tenant-loan-review             Synced        Healthy
+NAME            TYPE         CAPACITY   ZONE         NODE                          READY   AGE
+general-722v7   c7g.medium   spot       us-east-1b   ip-10-0-38-225.ec2.internal   True    16m
+general-s7gbq   t3.small     spot       us-east-1a   ip-10-0-31-40.ec2.internal    True    5m38s

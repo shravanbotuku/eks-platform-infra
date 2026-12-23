@@ -1,0 +1,37 @@
+2026-12-23T12:08:55Z
+NAME                          STATUS   ROLES    AGE    VERSION               INSTANCE-TYPE   CAPACITY-TYPE   ZONE
+ip-10-0-24-118.ec2.internal   Ready    <none>   155m   v1.36.7-eks-609cc31   t4g.medium                      us-east-1a
+ip-10-0-25-219.ec2.internal   Ready    <none>   89m    v1.36.7-eks-609cc31   t3.small        spot            us-east-1a
+ip-10-0-41-17.ec2.internal    Ready    <none>   88m    v1.36.7-eks-609cc31   t3a.small       spot            us-east-1b
+ip-10-0-58-181.ec2.internal   Ready    <none>   155m   v1.36.7-eks-609cc31   t4g.medium                      us-east-1c
+
+NAME                          CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+ip-10-0-24-118.ec2.internal   159m         8%       1866Mi          56%         
+ip-10-0-25-219.ec2.internal   90m          4%       970Mi           67%         
+ip-10-0-41-17.ec2.internal    112m         5%       1025Mi          69%         
+ip-10-0-58-181.ec2.internal   166m         8%       1690Mi          51%         
+
+NAMESPACE NAME CLASS HOSTS
+argocd argocd alb-internal argocd.lab.shravanbotuku.dev
+loan-review api alb-internal loan-review.lab.shravanbotuku.dev
+monitoring monitoring-grafana alb-internal grafana.lab.shravanbotuku.dev
+
+NAMESPACE    NAME                STORETYPE            STORE                 REFRESH INTERVAL   STATUS         READY   LAST SYNC
+argocd       argocd-dex-github   ClusterSecretStore   aws-secrets-manager   1h                 SecretSynced   True    49m
+monitoring   grafana-admin       ClusterSecretStore   aws-secrets-manager   1h                 SecretSynced   True    47m
+
+NAME                                                                        POD-SELECTOR                              AGE
+networkpolicy.networking.k8s.io/allow-applications-api-to-loan-review-api   app.kubernetes.io/name=applications-api   107m
+networkpolicy.networking.k8s.io/allow-dns                                   <none>                                    107m
+networkpolicy.networking.k8s.io/allow-https-egress                          <none>                                    107m
+networkpolicy.networking.k8s.io/allow-load-balancer                         app.kubernetes.io/role=edge               107m
+networkpolicy.networking.k8s.io/allow-monitoring                            <none>                                    107m
+networkpolicy.networking.k8s.io/allow-same-namespace                        <none>                                    107m
+networkpolicy.networking.k8s.io/allow-status-api-to-loan-review-api         app.kubernetes.io/name=status-api         107m
+networkpolicy.networking.k8s.io/default-deny                                <none>                                    107m
+
+NAME                        REQUEST                                                                                                                                           LIMIT                      AGE
+resourcequota/loan-portal   persistentvolumeclaims: 0/5, pods: 2/40, requests.cpu: 100m/2, requests.memory: 128Mi/4Gi, services.loadbalancers: 0/0, services.nodeports: 0/0   limits.memory: 256Mi/8Gi   107m
+
+NAME                     CREATED AT
+limitrange/loan-portal   2026-12-23T10:21:57Z

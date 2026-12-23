@@ -1,0 +1,19 @@
+2026-12-23T12:08:53Z
+wave name created first-synced sync health
+-  root  2026-12-23T10:16:57Z  2026-12-23T10:21:47Z  Synced  Healthy
+0  karpenter  2026-12-23T10:17:03Z  2026-12-23T10:17:05Z  Synced  Healthy
+1  external-secrets  2026-12-23T10:17:21Z  2026-12-23T10:17:29Z  Synced  Healthy
+1  kyverno  2026-12-23T10:17:21Z  2026-12-23T10:20:31Z  Synced  Healthy
+2  aws-load-balancer-controller  2026-12-23T10:19:01Z  2026-12-23T10:19:07Z  Synced  Healthy
+2  external-dns  2026-12-23T10:19:01Z  2026-12-23T10:19:05Z  Synced  Healthy
+3  kyverno-policies  2026-12-23T10:19:31Z  2026-12-23T10:19:34Z  Synced  Healthy
+3  platform-config  2026-12-23T10:19:31Z  2026-12-23T10:19:35Z  Synced  Healthy
+4  monitoring  2026-12-23T10:20:28Z  2026-12-23T10:26:26Z  Synced  Healthy
+-  tenant-loan-portal  2026-12-23T10:21:47Z  2026-12-23T10:21:58Z  Synced  Degraded
+-  tenant-loan-review  2026-12-23T10:21:47Z  2026-12-23T10:21:58Z  Synced  Degraded
+-  loan-portal-applications-api  2026-12-23T10:21:58Z  2026-12-23T10:22:03Z  Synced  Degraded
+-  loan-portal-status-api  2026-12-23T10:21:58Z  never  Unknown  Healthy
+-  loan-portal-web  2026-12-23T10:21:58Z  never  Unknown  Healthy
+-  loan-review-api  2026-12-23T10:21:58Z  2026-12-23T10:22:03Z  Synced  Degraded
+-  loan-review-audit  2026-12-23T10:21:58Z  never  Unknown  Healthy
+-  loan-review-decision-engine  2026-12-23T10:21:58Z  never  Unknown  Healthy
