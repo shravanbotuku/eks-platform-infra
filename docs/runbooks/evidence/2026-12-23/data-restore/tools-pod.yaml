@@ -1,0 +1,27 @@
+# A short-lived pod with the PostgreSQL tools. It holds no password: every call gets a 15-minute sign-in token.
+# Its label is the one the existing network rule lets through to the database.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: restore-test-tools
+  namespace: database-setup
+  labels: {app.kubernetes.io/name: loan-review-database-setup}
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 10800
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, runAsUser: 70, runAsGroup: 70, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: psql
+      image: public.ecr.aws/docker/library/postgres@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+      command: [sleep, "10800"]
+      resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 128Mi}}
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      volumeMounts:
+        - {name: certificate, mountPath: /setup, readOnly: true}
+        - {name: tmp, mountPath: /tmp}
+  volumes:
+    - name: certificate
+      configMap: {name: loan-review-database-setup}
+    - name: tmp
+      emptyDir: {}

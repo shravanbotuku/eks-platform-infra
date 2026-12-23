@@ -1,0 +1,17 @@
+# Read-only control checks, 2026-12-23, finished by 17:50 UTC. Run with kubectl exec inside the real dev pods.
+# Each is a plain TCP connect or an environment read; nothing was written or changed.
+
+1. Public web pod has no Kubernetes API token
+   automountServiceAccountToken=false; token file present: false
+
+2. web -> database 5432                      RESULT: BLOCKED (timeout)   [default-deny egress]
+   Repeated at 17:49 UTC against the address the database name resolves to: no connection in 5 s.
+   (The first try used an address in the database subnets that was not the database.)
+   About a minute later a status page lookup, which reads the same database through the api, returned 200.
+3. web -> loan-review api (svc port 80)      RESULT: BLOCKED (timeout)   [default-deny egress]
+4. applications-api -> loan-review api :80    RESULT: CONNECTED           [the one allowed path works]
+5. web -> EKS Pod Identity agent 169.254.170.23:80  RESULT: BLOCKED (timeout)  [no route to AWS creds]
+6. web environment sensitive vars (AWS/SECRET/TOKEN/PASSWORD): none
+
+Audit trail: written by a separate "audit" service (its own Kubernetes service account and its own
+database user). The database network policy lets only api and audit reach PostgreSQL ["api","audit"].

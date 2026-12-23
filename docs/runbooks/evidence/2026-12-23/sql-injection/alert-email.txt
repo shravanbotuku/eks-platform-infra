@@ -1,0 +1,9 @@
+# The alert as it arrived, 22:50 IST (17:20 UTC). Address, account number, ARNs and links removed.
+Subject: ALARM: "platform-dev-sql-injection-blocked" in US East (N. Virginia)
+From: AWS Notifications
+
+Description:              The firewall blocked 5 or more SQL injection attempts on the public site within a minute.
+State change:             OK -> ALARM
+Reason for state change:  Threshold Crossed: 1 datapoint [10.0 (23/12/26 17:19:00)] was greater than or equal to the threshold (5.0).
+Timestamp:                Wednesday 23 December, 2026 17:20:42 UTC
+Monitored metric:         AWS/WAFV2 BlockedRequests, rule group AWSManagedRulesSQLiRuleSet, firewall platform-dev-external
