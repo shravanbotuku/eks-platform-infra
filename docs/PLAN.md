@@ -46,9 +46,9 @@ to PostgreSQL. All of this is written before the platform is rebuilt, so one reb
 the platform comes up first, then the applications with in-memory data, then the database is switched on, so a failure
 points at one layer.
 
-## eks-platform-apps (last)
+## Application repositories (written)
 
-storefront, catalog-api, status-board; image pipeline; promotion flow.
+Six service repos and two deploy repos for loan-portal and loan-review, each service with its own image pipeline.
 
 ## Finish
 

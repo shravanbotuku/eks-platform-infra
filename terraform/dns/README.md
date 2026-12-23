@@ -24,7 +24,7 @@ If the cluster already exists, apply `cluster` again afterwards.
 | You have | What to do | What you get |
 |---|---|---|
 | A domain, at any DNS provider | Set your own `zone_name` and apply this root. The domain itself stays where it is; only one sub-domain is delegated | HTTPS addresses such as `https://argocd.lab.example.com` |
-| No domain | Skip this root, and remove the environment from `domains` in the gitops `root/values.yaml` | The same platform and applications, without load balancers or public addresses. Open them with `kubectl port-forward` |
+| No domain | Skip this root. Nothing else to change: the gitops repo gets the zone name from the `argocd` root | The same platform and applications, without load balancers or public addresses. Open them with `kubectl port-forward` |
 
 Without a domain there is no HTTPS address because ACM issues certificates only for a domain you own.
 
@@ -42,7 +42,7 @@ Without a domain there is no HTTPS address because ACM issues certificates only 
 ## qa and prod
 
 They have no zone, like in the gitops repo. To add one, create `params/<env>/terraform.tfvars` with its own
-`zone_name` and add the same name under `domains` in the gitops `root/values.yaml`.
+`zone_name`.
 
 ## Cost
 
