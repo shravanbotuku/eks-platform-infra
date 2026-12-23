@@ -1,0 +1,15 @@
+# TCP connect only, from inside the running public web pod. Nothing was sent or changed.
+2026-12-23T18:35:14Z
+
+web -> Kubernetes API, private address 10.0.45.29     BLOCKED (no connection in 5 s)
+web -> Kubernetes API, service 172.20.0.1             BLOCKED (no connection in 5 s)
+web -> internal load balancer 10.0.8.111              BLOCKED (no connection in 5 s)
+web -> node metadata 169.254.169.254                  BLOCKED (no connection in 5 s)
+web -> public HTTPS (public.ecr.aws)                  CONNECTED
+web -> applications-api, same namespace               CONNECTED
+
+# The same internal load balancer answers a laptop on the VPN (404: no site was named):
+HTTP 404
+
+# The image has no shell:
+exec: "sh": executable file not found in $PATH

@@ -2,8 +2,8 @@
 
 How to bring the whole platform up, prove it works, and remove it again.
 
-> **This runbook has not been run from start to finish yet.** It is written from the code. Where a step behaves
-> differently, fix the runbook in the same session.
+> The bring-up was run on 23 December 2026: see the [log](rebuild-log.md) for timings and what broke. The platform is still
+> up, so "Take it down" has not been run for this build yet. Where a step behaves differently, fix the runbook in the same session.
 
 Commands are for Git Bash. Repositories are cloned side by side. "Run the workflow" means: GitHub, the repository,
 **Actions**, pick the workflow, **Run workflow** on `main`.

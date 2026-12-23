@@ -1,0 +1,22 @@
+Sign-ins to IAM Identity Center, from CloudTrail (event UserAuthentication), 20 to 23 December 2026.
+Read on 24 December 2026. User names and addresses are left out.
+
+Time (UTC)             Who      What AWS checked
+2026-12-23T19:03:56Z   user 1   PASSWORD + TOTP
+2026-12-23T14:34:21Z   user 1   PASSWORD + TOTP
+2026-12-23T13:59:10Z   user 1   PASSWORD + TOTP
+2026-12-23T08:55:49Z   user 1   PASSWORD
+2026-12-22T15:15:22Z   user 1   PASSWORD
+2026-12-21T17:30:16Z   user 3   PASSWORD + TOTP
+2026-12-21T15:53:25Z   user 2   PASSWORD + TOTP
+2026-12-21T05:01:43Z   user 3   PASSWORD + DEVICE_ENROLLMENT
+2026-12-21T05:00:56Z   user 2   PASSWORD + DEVICE_ENROLLMENT
+2026-12-21T03:59:13Z   user 1   PASSWORD + TOTP
+2026-12-20T17:37:11Z   user 1   PASSWORD
+2026-12-20T09:28:46Z   user 1   PASSWORD + TOTP
+
+TOTP is the code from an authenticator app. DEVICE_ENROLLMENT is the first sign-in of a new user, who had to
+register a device. PASSWORD alone means that no code was asked for at that sign-in.
+
+MFA was on, but AWS asked for the code only at some sign-ins. On 23 December the setting was changed to ask at
+every sign-in. The first line above is the first sign-in after that change.

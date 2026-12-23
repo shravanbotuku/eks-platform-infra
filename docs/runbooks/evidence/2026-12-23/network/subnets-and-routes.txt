@@ -1,0 +1,29 @@
+# Subnets and where each route table sends traffic, read from AWS
+2026-12-23T18:16:40Z
+
+10.0.0.0/24	us-east-1a	False	platform-dev-public-us-east-1a
+10.0.1.0/24	us-east-1b	False	platform-dev-public-us-east-1b
+10.0.16.0/20	us-east-1a	False	platform-dev-private-us-east-1a
+10.0.2.0/24	us-east-1c	False	platform-dev-public-us-east-1c
+10.0.32.0/20	us-east-1b	False	platform-dev-private-us-east-1b
+10.0.4.0/24	us-east-1a	False	platform-dev-database-us-east-1a
+10.0.48.0/20	us-east-1c	False	platform-dev-private-us-east-1c
+10.0.5.0/24	us-east-1b	False	platform-dev-database-us-east-1b
+10.0.6.0/24	us-east-1c	False	platform-dev-database-us-east-1c
+10.0.8.0/26	us-east-1a	False	platform-dev-internal-lb-us-east-1a
+10.0.8.128/26	us-east-1c	False	platform-dev-internal-lb-us-east-1c
+10.0.8.64/26	us-east-1b	False	platform-dev-internal-lb-us-east-1b
+
+platform-dev-private-us-east-1a	10.0.0.0/16 to local; 0.0.0.0/0 to nat-<id>; pl-<id> to vpce-<id>
+platform-dev-public	10.0.0.0/16 to local; 0.0.0.0/0 to igw-<id>
+platform-dev-main-do-not-use	10.0.0.0/16 to local
+platform-dev-private-us-east-1c	10.0.0.0/16 to local; 0.0.0.0/0 to nat-<id>; pl-<id> to vpce-<id>
+platform-dev-private-us-east-1b	10.0.0.0/16 to local; 0.0.0.0/0 to nat-<id>; pl-<id> to vpce-<id>
+platform-dev-internal-lb	10.0.0.0/16 to local
+platform-dev-database	10.0.0.0/16 to local
+
+Cluster API access:
+True	False
+
+Nodes with an external address:
+0

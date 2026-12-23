@@ -1,0 +1,117 @@
+# What is running, read from the cluster (names and counts only)
+2026-12-23T18:24:33Z
+
+## Objects made from tenants/team-lending/loan-portal.yaml (24 lines)
+in the namespace:
+      3 deployment.apps
+      3 horizontalpodautoscaler.autoscaling
+      1 ingress.networking.k8s.io
+      1 limitrange
+      8 networkpolicy.networking.k8s.io
+      3 poddisruptionbudget.policy
+      1 resourcequota
+      1 rolebinding.rbac.authorization.k8s.io
+      3 service
+      3 serviceaccount
+      3 servicemonitor.monitoring.coreos.com
+plus 1 namespace, and in argocd:
+application.argoproj.io/loan-portal-applications-api
+application.argoproj.io/loan-portal-status-api
+application.argoproj.io/loan-portal-web
+appproject.argoproj.io/team-lending-loan-portal
+
+## Pods and their node
+NAME                          STATUS   ROLES    AGE     VERSION               CAPACITY-TYPE   INSTANCE-TYPE   ZONE         ARCH
+ip-10-0-24-118.ec2.internal   Ready    <none>   8h      v1.36.7-eks-609cc31                   t4g.medium      us-east-1a   arm64
+ip-10-0-31-40.ec2.internal    Ready    <none>   5h13m   v1.36.7-eks-609cc31   spot            t3.small        us-east-1a   amd64
+ip-10-0-32-25.ec2.internal    Ready    <none>   89m     v1.36.7-eks-609cc31   spot            t3a.small       us-east-1b   amd64
+ip-10-0-58-181.ec2.internal   Ready    <none>   8h      v1.36.7-eks-609cc31                   t4g.medium      us-east-1c   arm64
+argocd             argocd-application-controller-0                          ip-10-0-58-181.ec2.internal
+argocd             argocd-applicationset-controller-8445555f6f-v72tt        ip-10-0-58-181.ec2.internal
+argocd             argocd-dex-server-6577d48656-s7gxk                       ip-10-0-24-118.ec2.internal
+argocd             argocd-redis-579f57bfc5-jzpzf                            ip-10-0-58-181.ec2.internal
+argocd             argocd-repo-server-7c789d8c68-bvjrq                      ip-10-0-24-118.ec2.internal
+argocd             argocd-server-54ddf668c4-45bgx                           ip-10-0-58-181.ec2.internal
+external-dns       external-dns-6bb8cfc897-zddbr                            ip-10-0-24-118.ec2.internal
+external-secrets   external-secrets-6dcf4bc96b-d42qk                        ip-10-0-24-118.ec2.internal
+external-secrets   external-secrets-cert-controller-8f948dd4-tlk6c          ip-10-0-24-118.ec2.internal
+external-secrets   external-secrets-webhook-c58dd4777-6j6t9                 ip-10-0-24-118.ec2.internal
+kube-system        aws-load-balancer-controller-7549b4fd79-5lb9z            ip-10-0-24-118.ec2.internal
+kube-system        aws-node-rr2ww                                           ip-10-0-32-25.ec2.internal
+kube-system        aws-node-vqm5f                                           ip-10-0-58-181.ec2.internal
+kube-system        aws-node-x2ljx                                           ip-10-0-31-40.ec2.internal
+kube-system        aws-node-xh5wh                                           ip-10-0-24-118.ec2.internal
+kube-system        coredns-79cfc9ff98-522fz                                 ip-10-0-58-181.ec2.internal
+kube-system        coredns-79cfc9ff98-wb48m                                 ip-10-0-24-118.ec2.internal
+kube-system        ebs-csi-controller-7b59996f55-kz62d                      ip-10-0-58-181.ec2.internal
+kube-system        ebs-csi-controller-7b59996f55-sxq8h                      ip-10-0-24-118.ec2.internal
+kube-system        ebs-csi-node-6xwrc                                       ip-10-0-31-40.ec2.internal
+kube-system        ebs-csi-node-thrbj                                       ip-10-0-32-25.ec2.internal
+kube-system        ebs-csi-node-whs5b                                       ip-10-0-58-181.ec2.internal
+kube-system        ebs-csi-node-zl9l2                                       ip-10-0-24-118.ec2.internal
+kube-system        eks-pod-identity-agent-ktdkp                             ip-10-0-58-181.ec2.internal
+kube-system        eks-pod-identity-agent-kvnbm                             ip-10-0-31-40.ec2.internal
+kube-system        eks-pod-identity-agent-t5mwk                             ip-10-0-32-25.ec2.internal
+kube-system        eks-pod-identity-agent-xvjsv                             ip-10-0-24-118.ec2.internal
+kube-system        karpenter-676bf4cf5d-9s7z5                               ip-10-0-58-181.ec2.internal
+kube-system        karpenter-676bf4cf5d-cfff6                               ip-10-0-24-118.ec2.internal
+kube-system        kube-proxy-c5xkh                                         ip-10-0-31-40.ec2.internal
+kube-system        kube-proxy-g9vzm                                         ip-10-0-32-25.ec2.internal
+kube-system        kube-proxy-gq5xd                                         ip-10-0-58-181.ec2.internal
+kube-system        kube-proxy-mjqxj                                         ip-10-0-24-118.ec2.internal
+kube-system        metrics-server-699ffc67cd-4bfch                          ip-10-0-58-181.ec2.internal
+kube-system        metrics-server-699ffc67cd-zwzkx                          ip-10-0-24-118.ec2.internal
+kyverno            kyverno-admission-controller-7dcfc596d9-bmtkt            ip-10-0-24-118.ec2.internal
+kyverno            kyverno-migrate-resources-ff69w                          ip-10-0-24-118.ec2.internal
+kyverno            kyverno-reports-controller-c8f5f4665-bdccx               ip-10-0-58-181.ec2.internal
+loan-portal        applications-api-6694b6f965-gpng6                        ip-10-0-31-40.ec2.internal
+loan-portal        applications-api-6694b6f965-vq4g9                        ip-10-0-31-40.ec2.internal
+loan-portal        status-api-57ddb5978d-drxlz                              ip-10-0-31-40.ec2.internal
+loan-portal        status-api-57ddb5978d-wvqqw                              ip-10-0-31-40.ec2.internal
+loan-portal        web-54fccc64d-6gvp9                                      ip-10-0-31-40.ec2.internal
+loan-portal        web-54fccc64d-6s9c7                                      ip-10-0-32-25.ec2.internal
+loan-review        api-799c8f64dc-8ln75                                     ip-10-0-31-40.ec2.internal
+loan-review        api-799c8f64dc-sxpqx                                     ip-10-0-32-25.ec2.internal
+loan-review        audit-67f94f89bf-xc6dd                                   ip-10-0-32-25.ec2.internal
+loan-review        decision-engine-6649fdf878-9bpsj                         ip-10-0-31-40.ec2.internal
+loan-review        decision-engine-6649fdf878-ldb2c                         ip-10-0-31-40.ec2.internal
+monitoring         alertmanager-monitoring-kube-prometheus-alertmanager-0   ip-10-0-31-40.ec2.internal
+monitoring         monitoring-grafana-846cfc7bcd-5g9wl                      ip-10-0-31-40.ec2.internal
+monitoring         monitoring-kube-prometheus-operator-656f8796b9-ttt6h     ip-10-0-31-40.ec2.internal
+monitoring         monitoring-kube-state-metrics-674b8857c-j5r69            ip-10-0-31-40.ec2.internal
+monitoring         monitoring-prometheus-node-exporter-fljgc                ip-10-0-32-25.ec2.internal
+monitoring         monitoring-prometheus-node-exporter-g622g                ip-10-0-58-181.ec2.internal
+monitoring         monitoring-prometheus-node-exporter-prqf5                ip-10-0-24-118.ec2.internal
+monitoring         monitoring-prometheus-node-exporter-xggb6                ip-10-0-31-40.ec2.internal
+monitoring         prometheus-monitoring-kube-prometheus-prometheus-0       ip-10-0-32-25.ec2.internal
+
+## Pod identities (namespace, service account)
+loan-review	audit
+external-secrets	external-secrets
+kube-system	ebs-csi-controller-sa
+kube-system	aws-load-balancer-controller
+kube-system	aws-node
+kube-system	karpenter
+external-dns	external-dns
+loan-review	api
+
+## ArgoCD applications
+NAME                           SYNC STATUS   HEALTH STATUS
+aws-load-balancer-controller   Synced        Healthy
+database-loan-review           Synced        Healthy
+external-dns                   Synced        Healthy
+external-secrets               Synced        Healthy
+karpenter                      Synced        Healthy
+kyverno                        Synced        Healthy
+kyverno-policies               Synced        Healthy
+loan-portal-applications-api   Synced        Healthy
+loan-portal-status-api         Synced        Healthy
+loan-portal-web                Synced        Healthy
+loan-review-api                Synced        Healthy
+loan-review-audit              Synced        Healthy
+loan-review-decision-engine    Synced        Healthy
+monitoring                     Synced        Healthy
+platform-config                Synced        Healthy
+root                           Synced        Healthy
+tenant-loan-portal             Synced        Healthy
+tenant-loan-review             Synced        Healthy
