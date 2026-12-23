@@ -7,8 +7,9 @@ ArgoCD at it. Nothing else: ArgoCD manages every other object in the cluster, bu
 |---|---|
 | Helm release `argocd` (chart `argo-cd`, pinned) | ArgoCD in the `argocd` namespace, on the system nodes (label `node-role=system`, tolerates `CriticalAddonsOnly`). Sign-in with GitHub when configured (below), plus the local admin; notifications are off. |
 | Helm release `argocd-root` (chart `argocd-apps`, pinned) | The root Application: automated sync with prune and self-heal, server-side apply. Created only when `create_root_application = true`. |
+| Security group `platform-<env>-internal-balancer` | Lets only the Client VPN reach the internal load balancer, on port 443. Created only when `vpn_security_group_name` is set. |
 
-Cost: $0. It uses the existing system nodes and creates nothing in AWS.
+Cost: $0. It uses the existing system nodes; a security group is free.
 
 ## Why it is not applied by GitHub Actions
 
@@ -22,7 +23,7 @@ button press. That is a documented trade-off, not built here.
 ## What it needs
 
 - The `network` and `cluster` roots applied (it looks the cluster, VPC, Karpenter node role and queue up by name).
-- The Client VPN connected, and `aws` and `terraform` on the path. The Helm provider logs in with `aws eks get-token`,
+- The Client VPN created and connected, and `aws` and `terraform` on the path. The Helm provider logs in with `aws eks get-token`,
   using your active `AWS_PROFILE`.
 
 ## Use
@@ -85,6 +86,7 @@ cluster, network or account identifiers:
 | `imageRegistry` | ECR address put in front of each service's image name |
 | `webAclArn` | Web firewall of the external load balancer; empty when `enable_waf = false` |
 | `accessLogsBucket` | Bucket for the access logs of both load balancers |
+| `internalBalancerSecurityGroup` | Security group of the internal load balancer; empty without a VPN |
 | `argocdGithubLogin` | Whether to copy the GitHub login secret into the cluster |
 | `databases` | Address, port, name and subnet ranges of each application's database, found by its tags. Empty until the `database` root is applied; apply this root again after that, and the services switch from memory to PostgreSQL |
 | `loadBalancerCidrs` | `external`: public subnet ranges; `internal`: internal load balancer subnet ranges. The tenant network rules let only these ranges reach an edge service. Found by the subnets `Tier` tag. |

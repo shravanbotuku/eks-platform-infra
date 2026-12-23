@@ -34,6 +34,9 @@ module "argocd" {
     webAclArn        = join("", data.aws_wafv2_web_acl.external[*].arn)
     accessLogsBucket = data.aws_s3_bucket.alb_logs.bucket
 
+    # The security group of the internal load balancer (empty: the controller makes an open one).
+    internalBalancerSecurityGroup = join("", aws_security_group.internal_balancer[*].id)
+
     # Whether to fetch the GitHub login secret for ArgoCD.
     argocdGithubLogin = local.dns_zone_name != null && var.argocd_admin_github_user_id != null
 

@@ -64,3 +64,8 @@ variable "enable_waf" {
   description = "Attach the web firewall to the external load balancer. Same value as in the network root, which creates it."
   type        = bool
 }
+
+variable "vpn_security_group_name" {
+  description = "Security group of the Client VPN, the only source the internal load balancer accepts. null: any address that can reach it."
+  type        = string
+}

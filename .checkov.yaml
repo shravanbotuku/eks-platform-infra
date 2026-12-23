@@ -46,3 +46,6 @@ skip-check:
   - CKV2_AWS_30 # Statements are not logged on purpose: they could contain personal data. Connections are.
   - CKV_AWS_149 # The secret uses the AWS managed key; IAM decides who reads it, and no extra key access is needed.
   - CKV2_AWS_57 # No automatic rotation: it needs a Lambda function in the VPC. Raise admin_password_version to change the only password.
+
+  # Internal load balancer (terraform/argocd)
+  - CKV2_AWS_5 # Looks for a security group that nothing uses. The load balancer that uses this one is made by the controller in the cluster, which checkov cannot see.
