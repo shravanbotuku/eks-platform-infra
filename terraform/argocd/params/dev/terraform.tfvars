@@ -9,8 +9,8 @@ argocd_chart_version      = "10.20.12"
 argocd_apps_chart_version = "2.0.10"
 argocd_ha                 = false
 
-# Switch to true once eks-platform-gitops has its root chart. Until then there is nothing to sync.
-create_root_application = false
+# The root Application installs everything in eks-platform-gitops. false installs ArgoCD alone.
+create_root_application = true
 gitops_repo_url         = "https://github.com/shravanbotuku/eks-platform-gitops.git"
 gitops_revision         = "main"
 gitops_root_path        = "root"

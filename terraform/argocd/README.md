@@ -89,10 +89,10 @@ cluster, network or account identifiers:
 | `databases` | Address, port, name and subnet ranges of each application's database, found by its tags. Empty until the `database` root is applied; apply this root again after that, and the services switch from memory to PostgreSQL |
 | `loadBalancerCidrs` | `external`: public subnet ranges; `internal`: internal load balancer subnet ranges. The tenant network rules let only these ranges reach an edge service. Found by the subnets `Tier` tag. |
 
-## The root Application is off for now
+## The root Application
 
-`create_root_application = false` until `eks-platform-gitops` has its `root/` chart. Switching it on is a one-line
-change in `params/<env>/terraform.tfvars` and a normal reviewed PR.
+`create_root_application = true` in `params/dev` makes ArgoCD install everything in the `root/` chart of
+`eks-platform-gitops`. With `false`, ArgoCD is installed alone.
 
 ## Teardown
 

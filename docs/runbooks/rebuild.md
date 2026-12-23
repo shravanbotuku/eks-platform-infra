@@ -19,7 +19,8 @@ and the Client VPN repository (us-east-1 list prices). Check them again before y
 | Client VPN, one connection | about $0.155 ($0.105 with nobody connected) |
 | **Everything up** | **about $0.47 to $0.50** |
 
-Left on for a month that is roughly $350. Plan the teardown before you start. Between sessions about $0.50 a month
+Left on for a month that is roughly $350, and two days cost about $24 of the $25 monthly budget. **Destroy within two
+days of the first apply**, finished or not. Between sessions about $0.50 a month
 remains for the DNS zone, a few cents for images, and $0.40 a month for each hand-made secret you keep.
 
 ## Before the day
@@ -34,7 +35,7 @@ Do these one or two days early. None of them starts the hourly cost.
 3. Check that both work:
 
 ```bash
-nslookup -type=NS lab.shravanbotuku.dev
+powershell -NoProfile -Command "Resolve-DnsName lab.shravanbotuku.dev -Type NS -Server 1.1.1.1"
 ```
 
 ```bash
@@ -56,22 +57,22 @@ aws secretsmanager create-secret --region us-east-1 --name platform/dev/grafana/
 Without the Grafana secret the applications are not installed. Without the GitHub one, monitoring is not installed
 either: ArgoCD waits for each wave to be healthy.
 
-### 3. Image versions in the deploy repositories
+### 3. Image digests
 
-Every push to a service's `main` leaves an image tagged `git-<commit>`. Get the digest of each service's newest one
+Digests are set during the bring-up, one service at a time. Every push to a service's `main` leaves an image tagged `git-<commit>`. Get the digest of each service's newest one
 (repeat for all six):
 
 ```bash
 repo=loan-review-api; sha="$(git -C ../$repo rev-parse origin/main)"; aws ecr describe-images --region us-east-1 --repository-name $repo --image-ids imageTag=git-$sha --query 'imageDetails[0].imageDigest' --output text
 ```
 
-Run `git fetch` in the service repository first. Put each value in `image.digest` in `<service>/values-dev.yaml` of
-`loan-portal-deploy` or `loan-review-deploy`, and remove any `tag` line. Merge both pull requests. A service without
-a digest or tag fails to render; that is on purpose.
+Run `git fetch` in the service repository first. The value goes in `image.digest` in `<service>/values-dev.yaml` of
+`loan-portal-deploy` or `loan-review-deploy`, without a `tag` line. A service without a digest or tag fails to render;
+that is on purpose.
 
-### 4. Switch on the root Application
+### 4. Check the root Application is on
 
-In `terraform/argocd/params/dev/terraform.tfvars` set `create_root_application = true`. Merge the pull request.
+`terraform/argocd/params/dev/terraform.tfvars` has `create_root_application = true`.
 
 ## Bring it up
 
@@ -83,7 +84,7 @@ export AWS_PROFILE=lab-admin
 aws sso login
 ```
 
-### Stage 1: platform, applications keeping data in memory
+### Stage 1: platform
 
 | Step | Do | Check |
 |---|---|---|
@@ -105,36 +106,50 @@ aws eks update-kubeconfig --region us-east-1 --name platform-dev
 kubectl get nodes
 ```
 
-After step 5, wait until every Application is `Synced` and `Healthy`. There is no database Application yet.
+After step 5, wait until the platform Applications are `Synced` and `Healthy`. The six services show `Unknown` until
+stage 2 gives them an image. There is no database Application yet.
 
 ```bash
 kubectl -n argocd get applications
 kubectl get nodeclaims
+```
+
+Then open ArgoCD at `https://argocd.lab.shravanbotuku.dev` (VPN on) and sign in with GitHub.
+
+### Stage 2: loan-portal, one service at a time
+
+For `applications-api`, then `status-api`, then `web`: set the digest, merge the pull request, and wait until the
+Application is `Synced` and `Healthy` before the next one. Record every failure in [rebuild-log.md](rebuild-log.md).
+
+```bash
 kubectl get pods -n loan-portal
-kubectl get pods -n loan-review
 kubectl get ingress -A
 ```
 
-Then open ArgoCD at `https://argocd.lab.shravanbotuku.dev` (VPN on), sign in with GitHub, and submit one loan
-application through the portal. The address of each web page is in the `HOSTS` column of the ingress list.
+Then submit one loan application through the portal. The address of each web page is in the `HOSTS` column of the
+ingress list. A call that needs `loan-review` can fail until stage 4.
 
-### Stage 2: the database
+### Stage 3: the database
 
 | Step | Do | Check |
 |---|---|---|
 | 6 | `terraform-apply`, root `database` | The run is green |
 | 7 | `scripts/argocd.sh dev apply` again | The plan changes only the root Application's values |
 | 8 | Wait for the setup Job | The log ends without an error or a `dba does not get` warning |
-| 9 | Wait for `api` and `audit` | Their pods restart and become `Ready` |
 
 ```bash
 kubectl -n database-setup logs job/loan-review-database-setup
+```
+
+### Stage 4: loan-review, one service at a time
+
+For `decision-engine`, then `audit`, then `api`: set the digest, merge, and wait for `Ready` as in stage 2.
+
+```bash
 kubectl -n loan-review get pods
 ```
 
-Data entered in stage 1 was held in memory and is gone. That is expected.
-
-Prove the database, in this order:
+Then prove the database, in this order:
 
 1. Submit an application, approve it, delete the `api` pod (`kubectl -n loan-review delete pod <name>`), and check the
    application is still there.
@@ -209,7 +224,7 @@ two hand-made secrets if you will not rebuild soon.
 | `scripts/argocd.sh` says the API is unreachable | The VPN is not connected |
 | No applications, monitoring missing | A secret from "The two hand-made secrets" is missing |
 | One application `Unknown` with "image.digest or image.tag is required" | Its digest is not set in the deploy repository |
-| `api` and `audit` not ready after stage 2 | The setup Job has not finished; read its log |
+| `api` or `audit` not ready in stage 4 | The setup Job has not finished; read its log |
 | `terraform-destroy` of `vpn` or `cluster` fails on a security group | The database is still there |
 | `network` destroy fails on a subnet or VPC | A load balancer or node from the cluster is left; `teardown-check.sh` names it |
 
