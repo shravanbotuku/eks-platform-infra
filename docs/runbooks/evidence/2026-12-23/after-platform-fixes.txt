@@ -1,0 +1,25 @@
+2026-12-23T10:45:40Z
+NAME                           SYNC      HEALTH
+aws-load-balancer-controller   Synced    Healthy
+external-dns                   Synced    Healthy
+external-secrets               Synced    Healthy
+karpenter                      Synced    Healthy
+kyverno                        Synced    Healthy
+kyverno-policies               Synced    Healthy
+loan-portal-applications-api   Synced    Degraded
+loan-portal-status-api         Unknown   Healthy
+loan-portal-web                Unknown   Healthy
+loan-review-api                Synced    Degraded
+loan-review-audit              Unknown   Healthy
+loan-review-decision-engine    Unknown   Healthy
+monitoring                     Synced    Healthy
+platform-config                Synced    Healthy
+root                           Synced    Healthy
+tenant-loan-portal             Synced    Degraded
+tenant-loan-review             Synced    Degraded
+
+NAME                          STATUS   ROLES    AGE     VERSION               INSTANCE-TYPE
+ip-10-0-24-118.ec2.internal   Ready    <none>   72m     v1.36.7-eks-609cc31   t4g.medium
+ip-10-0-25-219.ec2.internal   Ready    <none>   5m47s   v1.36.7-eks-609cc31   t3.small
+ip-10-0-41-17.ec2.internal    Ready    <none>   5m42s   v1.36.7-eks-609cc31   t3a.small
+ip-10-0-58-181.ec2.internal   Ready    <none>   72m     v1.36.7-eks-609cc31   t4g.medium

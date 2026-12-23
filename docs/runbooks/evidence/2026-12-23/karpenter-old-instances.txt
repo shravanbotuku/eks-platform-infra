@@ -1,0 +1,41 @@
+2026-12-23T10:34:26Z
+NAME            TYPE        CAPACITY   ZONE         NODE                          READY     AGE
+general-bxq2z   t3a.small   spot       us-east-1c   ip-10-0-61-57.ec2.internal    True      13m
+general-t8qb5   t2.small    spot       us-east-1b   ip-10-0-33-240.ec2.internal   True      12m
+general-wgtr5   m1.small    spot       us-east-1c                                 Unknown   12m
+
+NAME                          STATUS   ROLES    AGE   VERSION               INSTANCE-TYPE
+ip-10-0-24-118.ec2.internal   Ready    <none>   61m   v1.36.7-eks-609cc31   t4g.medium
+ip-10-0-33-240.ec2.internal   Ready    <none>   12m   v1.36.7-eks-609cc31   t2.small
+ip-10-0-58-181.ec2.internal   Ready    <none>   61m   v1.36.7-eks-609cc31   t4g.medium
+ip-10-0-61-57.ec2.internal    Ready    <none>   13m   v1.36.7-eks-609cc31   t3a.small
+
+argocd             17m         Normal    ResourceUpdated                application/karpenter                                                                                                          Updated health status: Healthy -> Progressing (Caused by apiextensions.k8s.io/CustomResourceDefinition:nodeclaims.karpenter.sh)
+monitoring         13m         Normal    Nominated                      pod/monitoring-kube-prometheus-admission-create-clcrw                                                                          Pod should schedule on: nodeclaim/general-bxq2z
+default            13m         Normal    Launched                       nodeclaim/general-bxq2z                                                                                                        Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+default            13m         Normal    DisruptionBlocked              nodeclaim/general-bxq2z                                                                                                        Nodeclaim does not have an associated node
+default            13m         Normal    Registered                     nodeclaim/general-bxq2z                                                                                                        Status condition transitioned, Type: Registered, Status: Unknown -> True, Reason: Registered
+default            13m         Normal    Ready                          nodeclaim/general-bxq2z                                                                                                        Status condition transitioned, Type: Ready, Status: Unknown -> True, Reason: Ready
+default            13m         Normal    Initialized                    nodeclaim/general-bxq2z                                                                                                        Status condition transitioned, Type: Initialized, Status: Unknown -> True, Reason: Initialized
+monitoring         12m         Normal    Nominated                      pod/alertmanager-monitoring-kube-prometheus-alertmanager-0                                                                     Pod should schedule on: nodeclaim/general-wgtr5
+monitoring         12m         Normal    Nominated                      pod/prometheus-monitoring-kube-prometheus-prometheus-0                                                                         Pod should schedule on: nodeclaim/general-wgtr5
+default            12m         Normal    Launched                       nodeclaim/general-wgtr5                                                                                                        Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+loan-portal        12m         Normal    Nominated                      pod/applications-api-79446cb6b-g7pp7                                                                                           Pod should schedule on: nodeclaim/general-wgtr5
+loan-review        12m         Normal    Nominated                      pod/api-586c9dbd5f-nkmr2                                                                                                       Pod should schedule on: nodeclaim/general-wgtr5
+default            12m         Normal    SpotRebalanceRecommendation    nodeclaim/general-wgtr5                                                                                                        Spot rebalance recommendation was triggered
+default            12m         Normal    Launched                       nodeclaim/general-t8qb5                                                                                                        Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+default            12m         Normal    DisruptionBlocked              nodeclaim/general-t8qb5                                                                                                        Nodeclaim does not have an associated node
+loan-portal        12m         Normal    Nominated                      pod/applications-api-79446cb6b-w7fjs                                                                                           Pod should schedule on: nodeclaim/general-wgtr5
+default            12m         Normal    Registered                     nodeclaim/general-t8qb5                                                                                                        Status condition transitioned, Type: Registered, Status: Unknown -> True, Reason: Registered
+default            11m         Normal    Initialized                    nodeclaim/general-t8qb5                                                                                                        Status condition transitioned, Type: Initialized, Status: Unknown -> True, Reason: Initialized
+default            11m         Normal    Ready                          nodeclaim/general-t8qb5                                                                                                        Status condition transitioned, Type: Ready, Status: Unknown -> True, Reason: Ready
+default            11m         Normal    Unconsolidatable               node/ip-10-0-61-57.ec2.internal                                                                                                Not all pods would schedule, monitoring/monitoring-kube-state-metrics-674b8857c-hwrzx => would schedule against uninitialized nodeclaim/general-wgtr5 monitoring/monitoring-grafana-7dc6fd5fb9-79p5m => would schedule against uninitialized nodeclaim/general-wgtr5 monitoring/monitoring-kube-prometheus-operator-656f8796b9-gvt94 => would schedule against uninitialized nodeclaim/general-wgtr5
+default            11m         Normal    Unconsolidatable               nodeclaim/general-bxq2z                                                                                                        Not all pods would schedule, monitoring/monitoring-kube-state-metrics-674b8857c-hwrzx => would schedule against uninitialized nodeclaim/general-wgtr5 monitoring/monitoring-grafana-7dc6fd5fb9-79p5m => would schedule against uninitialized nodeclaim/general-wgtr5 monitoring/monitoring-kube-prometheus-operator-656f8796b9-gvt94 => would schedule against uninitialized nodeclaim/general-wgtr5
+default            10m         Normal    DisruptionBlocked              nodeclaim/general-t8qb5                                                                                                        Pdb prevents pod evictions (PodDisruptionBudget=[loan-review/api])
+default            32s         Normal    DisruptionBlocked              nodeclaim/general-wgtr5                                                                                                        Nodeclaim does not have an associated node
+default            12s         Normal    DisruptionBlocked              nodeclaim/general-t8qb5                                                                                                        Pdb prevents pod evictions (PodDisruptionBudget=[loan-portal/applications-api])
+2026-12-23T10:21:47Z
+Initialized=Unknown AwaitingReconciliation: object is awaiting reconciliation
+Registered=Unknown NodeNotFound: Node not registered with cluster
+Launched=True Launched: 
+Ready=Unknown ReconcilingDependents: Initialized=Unknown, Registered=Unknown

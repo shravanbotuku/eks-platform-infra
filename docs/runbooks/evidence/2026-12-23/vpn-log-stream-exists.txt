@@ -1,0 +1,3 @@
+2026-12-23T09:53:55.2510104Z ^[[31m│^[[0m ^[[0m^[[1m^[[31mError: ^[[0m^[[0m^[[1mcreating CloudWatch Logs Log Stream (connections): operation error CloudWatch Logs: CreateLogStream, https response error StatusCode: 400,  ResourceAlreadyExistsException: The specified log stream already exists^[[0m
+2026-12-23T09:53:55.2512240Z ^[[31m│^[[0m ^[[0m^[[0m  with module.client_vpn.aws_cloudwatch_log_stream.this["platform"],
+2026-12-23T09:53:55.2513078Z ^[[31m│^[[0m ^[[0m  on ../modules/client-vpn/main.tf line 64, in resource "aws_cloudwatch_log_stream" "this":

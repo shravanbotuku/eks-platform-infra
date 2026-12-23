@@ -1,0 +1,18 @@
+2026-12-23T10:46:16Z
+Container grafana failed liveness probe, will be restarted (exit 1, 10:42:35Z to 10:45:09Z)
+2026-12-23T11:18Z, grafana container, kubelet cadvisor metrics about 5 minutes after start
+memory limit 256Mi; container_memory_usage_bytes 268386304
+container_memory_working_set_bytes 248573952
+container_fs_reads_bytes_total 18635341824
+container_pressure_io_stalled_seconds_total 168.95
+container_pressure_memory_stalled_seconds_total 22.79
+pod created 11:13:22Z, Ready 11:18:16Z, restarts 0
+
+After the memory fix (limit 512Mi, PR 17), about 2 minutes after start:
+pod created/Ready: 2026-12-23T12:00:30Z 2026-12-23T12:01:02Z
+container_fs_reads_bytes_total 1.07606016e+09
+container_memory_usage_bytes 5.367808e+08
+container_memory_working_set_bytes 3.65441024e+08
+container_pressure_io_stalled_seconds_total 8.571259
+container_pressure_memory_stalled_seconds_total 0.372549
+monitoring-grafana-846cfc7bcd-8k255                      3/3   Running   0     2m31s
