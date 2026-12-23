@@ -246,8 +246,9 @@ documented, not built.
 ### Edge protection and security layers
 
 - **AWS WAF** web ACL on the external ALB (`enable_waf`, on by default): AWS managed rule groups (common rule
-  set, known bad inputs, IP reputation) and a per-IP rate limit. Created by Terraform and attached
-  through the `alb-external` ingress class, so no application can leave it off.
+  set, known bad inputs, SQL injection, IP reputation) and a per-IP rate limit. Created by Terraform and
+  attached through the `alb-external` ingress class, so no application can leave it off. A burst of blocked SQL
+  injection attempts sends an email (`docs/runbooks/security-alerts.md`).
 - **TLS policy** on both ALBs: TLS 1.2 minimum, TLS 1.3 preferred (`ELBSecurityPolicy-TLS13-1-2-2021-06`).
   HTTP only redirects to HTTPS.
 - **ALB access logs** to an encrypted S3 bucket with public access blocked and short lifecycle expiry.

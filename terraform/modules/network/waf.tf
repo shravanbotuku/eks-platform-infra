@@ -11,7 +11,7 @@ resource "aws_wafv2_web_acl" "external" {
     allow {}
   }
 
-  # The three AWS managed rule groups below block what they match.
+  # The four AWS managed rule groups below block what they match.
 
   # Common web attacks (OWASP top risks).
   rule {
@@ -55,6 +55,29 @@ resource "aws_wafv2_web_acl" "external" {
     visibility_config {
       cloudwatch_metrics_enabled = true
       metric_name                = "AWSManagedRulesKnownBadInputsRuleSet"
+      sampled_requests_enabled   = true
+    }
+  }
+
+  # SQL injection attempts. The services only use SQL parameters; this stops the attempt before it reaches them.
+  rule {
+    name     = "AWSManagedRulesSQLiRuleSet"
+    priority = 25
+
+    override_action {
+      none {}
+    }
+
+    statement {
+      managed_rule_group_statement {
+        vendor_name = "AWS"
+        name        = "AWSManagedRulesSQLiRuleSet"
+      }
+    }
+
+    visibility_config {
+      cloudwatch_metrics_enabled = true
+      metric_name                = "AWSManagedRulesSQLiRuleSet"
       sampled_requests_enabled   = true
     }
   }
