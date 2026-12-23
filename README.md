@@ -3,16 +3,17 @@
 > Work in progress. Nothing below is a measured result yet.
 
 Terraform for the cloud and cluster layers of an EKS platform that hosts internal and external applications
-from many teams. This repo is the entry point of a three-repo project:
+from many teams. This repo is the entry point of the project:
 
 | Repo | Layer |
 |---|---|
 | `eks-platform-infra` (this repo) | Cloud and cluster: network, EKS, nodes, identity, ArgoCD bootstrap, per-app AWS resources |
 | `eks-platform-gitops` | Platform services, policies, tenancy, ArgoCD ApplicationSets |
-| `eks-platform-apps` | Demo applications, image pipeline, per-environment settings |
+| Six service repos and two deploy repos | Two synthetic applications, loan-portal and loan-review: code, image pipeline, per-environment settings |
 
 An independent reference architecture, built from scratch. See [docs/architecture.md](docs/architecture.md)
-for the design and [docs/PLAN.md](docs/PLAN.md) for the build order.
+for the design, [docs/PLAN.md](docs/PLAN.md) for the build order and
+[docs/runbooks/rebuild.md](docs/runbooks/rebuild.md) to bring an environment up and take it down.
 
 ## Before you start
 

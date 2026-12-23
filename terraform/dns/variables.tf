@@ -21,6 +21,6 @@ variable "environment" {
 }
 
 variable "zone_name" {
-  description = "Sub-domain this environment publishes its names in. Keep equal to domains.<env> in the gitops repo (root/values.yaml)."
+  description = "Sub-domain this environment publishes its names in. The argocd root passes it to the gitops repo."
   type        = string
 }

@@ -96,6 +96,8 @@ change in `params/<env>/terraform.tfvars` and a normal reviewed PR.
 
 ## Teardown
 
+Run `scripts/cluster-cleanup.sh <env>` first, then `scripts/argocd.sh <env> destroy`; see [the runbook](../../docs/runbooks/rebuild.md#take-it-down). `terraform-destroy` refuses the `cluster` root while this root still has resources. What the script does, and why:
+
 Destroy this root before the cluster. Order matters once the gitops repository has deployed things: delete the root
 Application first and wait for ArgoCD to remove what it created (load balancers and volumes cost money), then run
 `scripts/argocd.sh dev destroy`. The root Application has no deletion finalizer on purpose, because it would hang if

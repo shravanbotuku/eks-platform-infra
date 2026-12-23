@@ -95,6 +95,28 @@ jobs:
           mask-aws-account-id: true # the repo is public: hide the account ID in the logs
           role-duration-seconds: 7200
 
+      # ArgoCD can only be destroyed from inside the VPC, which needs the cluster. Destroying the
+      # cluster first would strand its state, so refuse while it still lists resources.
+      - name: Check that ArgoCD was destroyed first
+        if: inputs.root == 'cluster'
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          key="${ENVIRONMENT}/argocd.tfstate"
+          count="$(aws s3api list-objects-v2 --bucket "${TF_STATE_BUCKET}" --prefix "${key}" \
+            --query "length(Contents[?Key=='${key}'] || \`[]\`)" --output text)"
+          if [ "${count}" = 0 ]; then
+            exit 0 # ArgoCD was never applied here
+          fi
+          resources="$(aws s3 cp "s3://${TF_STATE_BUCKET}/${key}" - |
+            jq '[.resources[] | select(.mode == "managed")] | length')"
+          if [ "${resources}" != 0 ]; then
+            echo "The argocd root still has resources. From a machine on the VPN, run:" >&2
+            echo "  scripts/cluster-cleanup.sh ${ENVIRONMENT}" >&2
+            echo "  scripts/argocd.sh ${ENVIRONMENT} destroy" >&2
+            exit 1
+          fi
+
       - name: Terraform init
         run: |
           terraform init -input=false \
