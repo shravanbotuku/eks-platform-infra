@@ -2,7 +2,7 @@ data "aws_caller_identity" "current" {}
 data "aws_region" "current" {}
 data "aws_partition" "current" {}
 
-# One customer-managed key for the network layer (flow logs). The cluster has its own
+# One customer-managed key for the network layer (flow logs, security alerts). The cluster has its own
 # key in the eks-cluster module. Rotated every year automatically.
 resource "aws_kms_key" "network" {
   description             = "${var.name_prefix} network key"
@@ -44,6 +44,24 @@ data "aws_iam_policy_document" "network" {
       test     = "ArnLike"
       variable = "kms:EncryptionContext:aws:logs:arn"
       values   = ["arn:${data.aws_partition.current.partition}:logs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:log-group:*"]
+    }
+  }
+
+  # CloudWatch alarms of this account may write to the encrypted alert topic.
+  statement {
+    sid       = "CloudWatchAlarmsUse"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey*"]
+    resources = ["*"]
+
+    principals {
+      type        = "Service"
+      identifiers = ["cloudwatch.amazonaws.com"]
+    }
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
     }
   }
 }

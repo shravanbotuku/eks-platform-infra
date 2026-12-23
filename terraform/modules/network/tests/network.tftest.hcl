@@ -148,6 +148,30 @@ run "database_subnets_only_accept_the_database_port" {
   }
 }
 
+run "waf_blocks_sql_injection" {
+  command = plan
+
+  assert {
+    condition = length([
+      for rule in aws_wafv2_web_acl.external[0].rule : rule
+      if rule.name == "AWSManagedRulesSQLiRuleSet" && length(rule.override_action[0].none) == 1
+    ]) == 1
+    error_message = "The firewall should have the SQL injection rules, and they should block, not only count."
+  }
+}
+
+run "sql_injection_raises_an_alert" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.sql_injection_blocked[0].dimensions["WebACL"] == "test-external" &&
+      contains(aws_wafv2_web_acl.external[0].rule[*].name, aws_cloudwatch_metric_alarm.sql_injection_blocked[0].dimensions["ManagedRuleGroup"])
+    )
+    error_message = "The alarm should watch a rule group that the firewall really has."
+  }
+}
+
 run "waf_can_be_switched_off" {
   command = plan
 
