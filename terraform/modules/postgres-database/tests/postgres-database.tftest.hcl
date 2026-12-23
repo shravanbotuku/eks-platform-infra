@@ -78,6 +78,23 @@ run "administrators_can_connect_over_the_vpn_when_allowed" {
   }
 }
 
+# AWS checks these characters only at apply, so a plan does not catch a bad one.
+run "rule_descriptions_use_characters_aws_accepts" {
+  command = plan
+
+  variables {
+    vpn_security_group_id = "sg-0vpn"
+  }
+
+  assert {
+    condition = alltrue([
+      for rule in concat([aws_vpc_security_group_ingress_rule.from_cluster], aws_vpc_security_group_ingress_rule.from_vpn) :
+      can(regex("^[a-zA-Z0-9. _:/()#,@\\[\\]+=&;{}!$*-]{1,255}$", rule.description))
+    ])
+    error_message = "A security group rule description has a character that AWS rejects, such as an apostrophe."
+  }
+}
+
 run "each_service_signs_in_only_as_itself" {
   command = apply
 
