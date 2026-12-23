@@ -86,6 +86,7 @@ cluster, network or account identifiers:
 | `webAclArn` | Web firewall of the external load balancer; empty when `enable_waf = false` |
 | `accessLogsBucket` | Bucket for the access logs of both load balancers |
 | `argocdGithubLogin` | Whether to copy the GitHub login secret into the cluster |
+| `databases` | Address, port, name and subnet ranges of each application's database, found by its tags. Empty until the `database` root is applied; apply this root again after that, and the services switch from memory to PostgreSQL |
 | `loadBalancerCidrs` | `external`: public subnet ranges; `internal`: internal load balancer subnet ranges. The tenant network rules let only these ranges reach an edge service. Found by the subnets `Tier` tag. |
 
 ## The root Application is off for now
