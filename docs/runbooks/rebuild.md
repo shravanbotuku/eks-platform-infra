@@ -19,8 +19,9 @@ and the Client VPN repository (us-east-1 list prices). Check them again before y
 | Client VPN, one connection | about $0.155 ($0.105 with nobody connected) |
 | **Everything up** | **about $0.47 to $0.50** |
 
-Left on for a month that is roughly $350, and two days cost about $24 of the $25 monthly budget. **Destroy within two
-days of the first apply**, finished or not. Between sessions about $0.50 a month
+Left on for a month that is roughly $350. **Take it down at the end of every working day**,
+finished or not, and bring it up again the next day. Digests already merged stay in git, so those services come back;
+database data does not survive. Between sessions about $0.50 a month
 remains for the DNS zone, a few cents for images, and $0.40 a month for each hand-made secret you keep.
 
 ## Before the day

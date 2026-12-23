@@ -1,0 +1,17 @@
+aws-load-balancer-controller   Synced      Healthy
+external-dns                   Synced      Healthy
+external-secrets               Synced      Healthy
+karpenter                      Synced      Healthy
+kyverno                        Synced      Healthy
+kyverno-policies               Synced      Healthy
+loan-portal-applications-api   Synced      Degraded
+loan-portal-status-api         Unknown     Healthy
+loan-portal-web                Unknown     Healthy
+loan-review-api                Synced      Degraded
+loan-review-audit              Unknown     Healthy
+loan-review-decision-engine    Unknown     Healthy
+monitoring                     Synced      Healthy
+platform-config                Synced      Healthy
+root                           OutOfSync   Healthy
+tenant-loan-portal             Synced      Degraded
+tenant-loan-review             Synced      Degraded
