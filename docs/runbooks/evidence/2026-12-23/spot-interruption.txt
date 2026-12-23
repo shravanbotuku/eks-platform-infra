@@ -1,0 +1,24 @@
+# Karpenter log around the spot interruption
+13:20:01 | initiating delete from interruption message |  | general-722v7 | 
+13:20:01 | tainted node |  | general-722v7 | 
+13:20:06 | launched nodeclaim |  | general-8tk4l | t3a.small
+13:20:31 | registered nodeclaim |  | general-8tk4l | 
+13:20:34 | deleted node |  | general-722v7 | 
+13:20:35 | deleted nodeclaim |  | general-722v7 | 
+13:20:48 | initialized nodeclaim |  | general-8tk4l | 
+
+# Pods of the two applications
+NAME                                CREATED                READY_SINCE            NODE
+applications-api-84974956fd-twmpq   2026-12-23T13:11:40Z   2026-12-23T13:11:54Z   ip-10-0-31-40.ec2.internal
+applications-api-84974956fd-wfvpd   2026-12-23T13:20:01Z   2026-12-23T13:20:52Z   ip-10-0-47-221.ec2.internal
+status-api-778bc547c7-7cwx9         2026-12-23T13:20:01Z   2026-12-23T13:20:52Z   ip-10-0-47-221.ec2.internal
+status-api-778bc547c7-8q7j9         2026-12-23T13:11:40Z   2026-12-23T13:11:53Z   ip-10-0-31-40.ec2.internal
+web-6bbc6cd57c-flq2r                2026-12-23T13:11:40Z   2026-12-23T13:11:53Z   ip-10-0-31-40.ec2.internal
+web-6bbc6cd57c-pk8vj                2026-12-23T13:20:01Z   2026-12-23T13:20:03Z   ip-10-0-31-40.ec2.internal
+NAME                               CREATED                READY_SINCE            NODE
+api-849668f696-cgk4l               2026-12-23T13:15:23Z   2026-12-23T13:15:29Z   ip-10-0-31-40.ec2.internal
+audit-cdbc6878-xfm55               2026-12-23T13:12:35Z   2026-12-23T13:12:48Z   ip-10-0-31-40.ec2.internal
+decision-engine-75c45fd4ff-2pwrs   2026-12-23T13:20:01Z   2026-12-23T13:20:03Z   ip-10-0-31-40.ec2.internal
+decision-engine-75c45fd4ff-kt2c2   2026-12-23T13:11:40Z   2026-12-23T13:11:53Z   ip-10-0-31-40.ec2.internal
+
+# Applications not healthy at 2026-12-23T13:21:40Z: none

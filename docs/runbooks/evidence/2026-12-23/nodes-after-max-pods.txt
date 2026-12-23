@@ -1,0 +1,12 @@
+# Taken 2026-12-23T13:00:43Z, after the fix (gitops PR 18, merged 12:54:23Z)
+t4g.small on-demand pods allowed 30, running 11
+  memory             1064Mi (77%)  2944Mi (215%)
+  cpu                600m (31%)    0 (0%)
+  memory             1064Mi (77%)  2944Mi (215%)
+t4g.small on-demand pods allowed 30, running 12
+  memory             1032Mi (75%)  2176Mi (159%)
+  cpu                700m (36%)    0 (0%)
+  memory             1032Mi (75%)  2176Mi (159%)
+NodePool cpu: 3 used of 8
+
+First launches, from the Karpenter log: 12:56:11, 12:56:25 and 12:56:49 failed with MaxSpotInstanceCountExceeded; 12:57:04 launched t4g.small, on-demand

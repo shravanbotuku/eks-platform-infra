@@ -1,0 +1,7 @@
+# Taken 2026-12-23T12:51:07Z, before the fix. Free = allocatable minus the requests of running pods
+t3.small   pods 11/11  free cpu 1430m free memory 658Mi
+t3a.small  pods 8/8    free cpu 1530m free memory 665Mi
+t3a.small  pods 7/8    free cpu 1540m free memory 1081Mi
+t3a.small  pods 8/8    free cpu 1540m free memory 1081Mi
+
+NodePool cpu: 8 used of 8

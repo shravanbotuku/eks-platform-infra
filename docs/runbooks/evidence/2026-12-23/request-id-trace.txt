@@ -1,0 +1,5 @@
+# One request followed through two services while loan-review was down
+[pod/web-6bbc6cd57c-tl6kn/app] {"time":"2026-12-23T12:40:47.982Z","level":"warn","msg":"applications-api call failed","requestId":"32d86751-ec9b-4fbb-ab7e-5419ad92709e","error":"upstream status 503"}
+[pod/web-6bbc6cd57c-tl6kn/app] {"time":"2026-12-23T12:40:47.983Z","level":"info","msg":"request","requestId":"32d86751-ec9b-4fbb-ab7e-5419ad92709e","method":"POST","route":"/apply","status":502,"durationMs":122}
+[pod/applications-api-84974956fd-rd74t/app] {"time":"2026-12-23T12:40:47.973Z","level":"warn","msg":"submit to loan-review failed","requestId":"32d86751-ec9b-4fbb-ab7e-5419ad92709e","reason":"connection failed"}
+[pod/applications-api-84974956fd-rd74t/app] {"time":"2026-12-23T12:40:47.974Z","level":"info","msg":"request","requestId":"32d86751-ec9b-4fbb-ab7e-5419ad92709e","method":"POST","path":"/v1/applications","status":503,"durationMs":38}

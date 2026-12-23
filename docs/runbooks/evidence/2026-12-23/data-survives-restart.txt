@@ -1,0 +1,11 @@
+# before
+api-849668f696-ch7nq   1/1   Running   0     2m33s
+{"id":"927f9c48-ec09-4ee1-83a8-6f80fa649f44","applicant":{"name":"Alex Example","email":"alex@example.com"},"amount":500000,"termMonths":24,"purpose":"Home repairs","status":"approved","submittedAt":"2026-12-23T13:14:15.572126+00:00","score":75,"recommendation":"approve","decidedAt":"2026-12-23T13:15:04.601368+00:00","reason":"Score is above the threshold, demo approval.","decidedBy":"Demo Reviewer"}
+
+# api pod deleted 2026-12-23T13:15:20Z
+pod "api-849668f696-ch7nq" deleted from loan-review namespace
+deployment "api" successfully rolled out
+
+# after, 2026-12-23T13:15:36Z
+api-849668f696-cgk4l   1/1   Running   0     15s
+{"id":"927f9c48-ec09-4ee1-83a8-6f80fa649f44","applicant":{"name":"Alex Example","email":"alex@example.com"},"amount":500000,"termMonths":24,"purpose":"Home repairs","status":"approved","submittedAt":"2026-12-23T13:14:15.572126+00:00","score":75,"recommendation":"approve","decidedAt":"2026-12-23T13:15:04.601368+00:00","reason":"Score is above the threshold, demo approval.","decidedBy":"Demo Reviewer"}

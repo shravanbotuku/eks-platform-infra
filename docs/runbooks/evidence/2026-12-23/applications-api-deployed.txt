@@ -1,0 +1,4 @@
+applications-api: PR 5 merged 2026-12-23T12:14:57Z, ArgoCD synced 12:16:26Z
+NAME                                CREATED                READY_SINCE
+applications-api-84974956fd-rd74t   2026-12-23T12:16:26Z   2026-12-23T12:16:31Z
+applications-api-84974956fd-v7p26   2026-12-23T12:16:31Z   2026-12-23T12:16:33Z

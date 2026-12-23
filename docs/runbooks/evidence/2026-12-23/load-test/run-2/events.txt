@@ -1,0 +1,11 @@
+2026-12-23T15:31:50Z   loan-review   SuccessfulRescale        api                           New size: 2; reason: Current number of replicas below Spec.MinReplicas
+2026-12-23T15:31:59Z   default       DisruptionBlocked        general-s7gbq                 Pdb prevents pod evictions (PodDisruptionBudget=[loan-review/api])
+2026-12-23T15:31:59Z   default       DisruptionBlocked        ip-10-0-31-40.ec2.internal    Pdb prevents pod evictions (PodDisruptionBudget=[loan-review/api])
+2026-12-23T15:38:22Z   loan-portal   SuccessfulRescale        web                           New size: 3; reason: cpu resource utilization (percentage of request) above target
+2026-12-23T15:38:22Z   default       DisruptionBlocked        ip-10-0-31-40.ec2.internal    Pdb prevents pod evictions (PodDisruptionBudget=[loan-portal/web])
+2026-12-23T15:38:22Z   default       DisruptionBlocked        general-s7gbq                 Pdb prevents pod evictions (PodDisruptionBudget=[loan-portal/web])
+2026-12-23T15:40:07Z   loan-portal   SuccessfulRescale        web                           New size: 6; reason: cpu resource utilization (percentage of request) above target
+2026-12-23T15:43:35Z   default       DisruptionBlocked        general-8tk4l                 Pod has "karpenter.sh/do-not-disrupt" annotation (Pod=loan-portal/load-test-wsbts)
+2026-12-23T15:43:35Z   default       DisruptionBlocked        ip-10-0-47-221.ec2.internal   Pod has "karpenter.sh/do-not-disrupt" annotation (Pod=loan-portal/load-test-wsbts)
+2026-12-23T15:48:38Z   loan-portal   SuccessfulRescale        web                           New size: 5; reason: All metrics below target
+2026-12-23T15:48:53Z   loan-portal   SuccessfulRescale        web                           New size: 2; reason: All metrics below target

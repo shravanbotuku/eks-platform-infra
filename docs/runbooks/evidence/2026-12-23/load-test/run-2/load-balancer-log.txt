@@ -1,0 +1,9 @@
+# Public load balancer log around the failed public check, requests for the portal only. Client address removed.
+# Time is when the request ended. 460: the client gave up before the target answered. Target times of -1: no answer.
+TIME | TARGET | REQUEST_TIME TARGET_TIME RESPONSE_TIME | STATUS | TARGET_STATUS
+2026-12-23T15:48:37.104608Z | 10.0.39.120:8080 | 0.001 0.001 0.000 | 200 | 200
+2026-12-23T15:48:43.714972Z | 10.0.39.121:8080 | 0.001 0.001 0.000 | 200 | 200
+2026-12-23T15:48:50.237001Z | 10.0.24.181:8080 | 0.002 0.001 0.000 | 200 | 200
+2026-12-23T15:49:01.220004Z | 10.0.39.117:8080 | -1 -1 -1 | 460 | -
+2026-12-23T15:49:06.414881Z | 10.0.24.181:8080 | 0.009 0.001 0.000 | 200 | 200
+2026-12-23T15:49:13.483886Z | 10.0.24.188:8080 | 0.003 0.001 0.000 | 200 | 200

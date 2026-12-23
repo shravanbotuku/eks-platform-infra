@@ -1,0 +1,3 @@
+web: PR 7 merged 12:36:40Z, both pods ready 12:38:20Z, load balancer active and DNS record present by 12:40:07Z
+https 200 valid certificate; http 301 to https
+firewall: Log4j-style header 403 (blocked); simple SQL injection query 200 (not blocked)

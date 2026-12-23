@@ -1,0 +1,9 @@
+2026-12-23 13:12:45 UTC:10.0.24.185(46204):audit@loan_review:[3176]:LOG:  connection authenticated: identity="audit" method=pam (/rdsdbdata/config/pg_hba.conf:13)
+2026-12-23 13:12:45 UTC:10.0.24.185(46204):audit@loan_review:[3176]:LOG:  connection authorized: user=audit database=loan_review application_name=audit SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-23 13:12:46 UTC:10.0.24.185(50828):audit@loan_review:[3187]:LOG:  connection authenticated: identity="audit" method=pam (/rdsdbdata/config/pg_hba.conf:13)
+2026-12-23 13:12:46 UTC:10.0.24.185(50828):audit@loan_review:[3187]:LOG:  connection authorized: user=audit database=loan_review application_name=audit SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-23 13:12:49 UTC:10.0.24.186(52724):api@loan_review:[3190]:LOG:  connection authenticated: identity="api" method=pam (/rdsdbdata/config/pg_hba.conf:13)
+2026-12-23 13:12:49 UTC:10.0.24.186(52724):api@loan_review:[3190]:LOG:  connection authorized: user=api database=loan_review application_name=loan-review-api SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+2026-12-23 13:13:01 UTC:10.0.24.186(35456):api@loan_review:[3204]:LOG:  connection authenticated: identity="api" method=pam (/rdsdbdata/config/pg_hba.conf:13)
+2026-12-23 13:13:01 UTC:10.0.24.186(35456):api@loan_review:[3204]:LOG:  connection authorized: user=api database=loan_review application_name=loan-review-api SSL enabled (protocol=TLSv1.3, cipher=TLS_AES_256_GCM_SHA384, bits=256)
+DATABASE_PASSWORD set on api or audit: 0 times
