@@ -201,8 +201,8 @@ Copy this block for each one, newest last.
   was terminated through AWS. 590 public checks over the next minutes, 0 failed. Every service was fully back in about
   58 seconds; a replacement node was usable at about 41 seconds.
 - **Evidence:** `evidence/2026-12-23/node-loss/summary.md`, `result.json`, before/after screenshots.
-- **Cause:** AWS announced the termination, so Karpenter moved the pods in order while the old ones kept serving (the
-  20 s shutdown wait helps here too).
+- **Cause:** AWS announced the termination, so Karpenter moved the pods in order while the old ones kept serving. The
+  20 s shutdown wait probably helped; this was not tested without it.
 - **Limit:** a sudden crash gives no warning and was not tested. audit has one pod and was interrupted for about 55 s.
   Some services still keep both pods on one node, because the chart only prefers to spread them.
 
