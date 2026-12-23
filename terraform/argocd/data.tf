@@ -109,3 +109,48 @@ data "aws_wafv2_web_acl" "external" {
 data "aws_s3_bucket" "alb_logs" {
   bucket = "${local.name_prefix}-alb-logs-${data.aws_caller_identity.current.account_id}"
 }
+
+# The applications' databases, made by the database root. Searched for by tag, because the
+# platform also runs before that root is applied. Apply this root again once a database exists.
+data "aws_db_instances" "application" {
+  tags = {
+    Project     = var.project
+    Environment = var.environment
+    Layer       = "database"
+  }
+}
+
+data "aws_db_instance" "application" {
+  for_each = toset(data.aws_db_instances.application.instance_identifiers)
+
+  db_instance_identifier = each.value
+}
+
+# The database subnets, so the gitops network rules can allow exactly these ranges.
+data "aws_subnets" "database" {
+  filter {
+    name   = "vpc-id"
+    values = [data.aws_vpc.platform.id]
+  }
+
+  tags = { Tier = "database" }
+}
+
+data "aws_subnet" "database" {
+  for_each = toset(data.aws_subnets.database.ids)
+
+  id = each.value
+}
+
+locals {
+  # By application name: the instance platform-dev-loan-review belongs to loan-review.
+  databases = {
+    for identifier, instance in data.aws_db_instance.application :
+    trimprefix(identifier, "${local.name_prefix}-") => {
+      host  = instance.address
+      port  = instance.port
+      name  = instance.db_name
+      cidrs = sort([for subnet in data.aws_subnet.database : subnet.cidr_block])
+    }
+  }
+}

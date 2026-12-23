@@ -37,6 +37,9 @@ module "argocd" {
     # Whether to fetch the GitHub login secret for ArgoCD.
     argocdGithubLogin = local.dns_zone_name != null && var.argocd_admin_github_user_id != null
 
+    # Where each application's database is, without any password. Empty until one exists.
+    databases = local.databases
+
     # The branch or tag every child Application follows, the same as the root's own.
     gitopsRevision = var.gitops_revision
 

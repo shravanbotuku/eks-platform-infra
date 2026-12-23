@@ -35,15 +35,18 @@ PGPASSWORD="$(aws rds generate-db-auth-token --region us-east-1 --hostname "$hos
 ```
 
 DBeaver and pgAdmin work too: use the token as the password. The VPN alone gives no access: the AWS role also needs
-`rds-db:connect` for the user `dba`. An administrator role such as `lab-admin` already has it.
+`rds-db:connect` for the user `dba`. An administrator role such as `lab-admin` already has it. Give it to few people:
+`dba` reads all data and can give itself the rights of a service user.
 
 ## Users inside PostgreSQL
 
 This root creates the server, an empty database and the administrator. The users `api`, `audit` and `dba` must also exist
 inside PostgreSQL and be granted `rds_iam`. That needs a connection from inside the VPC, so a job in the cluster does it
-once, with the administrator login.
+with the administrator login (`platform/database` in the gitops repository). It starts after the `argocd` root is applied
+again, which tells the gitops repository where the database is.
 
-Do not grant `rds_iam` to the administrator: its password would stop working.
+Do not create such a user by hand as the administrator. PostgreSQL makes the creator a member of the new user, RDS then
+treats the administrator as an IAM user too, and its password stops working. The job avoids this.
 
 ## Order
 
