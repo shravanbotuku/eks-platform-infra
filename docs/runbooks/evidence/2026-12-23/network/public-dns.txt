@@ -1,0 +1,9 @@
+# What a public DNS server (1.1.1.1) answers for each part of the platform
+2026-12-23T18:16:37Z
+
+Public site            3 public address(es), 0 private
+Staff site             private only: 10.0.8.111, 10.0.8.163, 10.0.8.4
+ArgoCD                 private only: 10.0.8.111, 10.0.8.163, 10.0.8.4
+Grafana                private only: 10.0.8.111, 10.0.8.163, 10.0.8.4
+Kubernetes API         private only: 10.0.16.66, 10.0.45.29
+PostgreSQL             private only: 10.0.6.115

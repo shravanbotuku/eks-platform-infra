@@ -127,7 +127,8 @@ Copy this block for each one, newest last.
 - **Evidence:** `evidence/2026-12-23/web-deployed.txt`
 - **Cause:** the web ACL has the common, known bad inputs and IP reputation rule groups and a rate limit, but not the
   separate AWS SQL injection group.
-- **Fix:** open.
+- **Fix:** added that group and an alarm (PR 33). Tested later the same day, see "The firewall let SQL injection through,
+  now blocks it and alerts" below.
 
 ### Nodes were full by pod count while mostly idle
 
@@ -241,6 +242,10 @@ Copy this block for each one, newest last.
 
 ## What was proven
 
+- The staff site, ArgoCD, Grafana, the Kubernetes API and the database resolve to private addresses only, asked from a
+  public DNS server (`network/public-dns.txt`).
+- The internal load balancer accepts only the VPN: Grafana's pod, which has no network policy, could not connect, and a
+  laptop on the VPN could (`network/internal-balancer.txt`).
 - An application went from the public page through scoring and staff approval back to the public status page, with an
   audit trail (`portal-application-received.jpg`, `staff-queue.jpg`, `staff-approved.jpg`, `portal-status-approved.jpg`).
 - The application survived deleting the only api pod (`data-survives-restart.txt`).

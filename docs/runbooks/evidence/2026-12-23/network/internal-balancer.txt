@@ -1,0 +1,23 @@
+# Who reaches the internal load balancer, after its own security group was applied (23 December 2026).
+# TCP connect only, port 443, 5 s limit. Nothing was sent or changed. Private addresses.
+
+The load balancer's security group accepts one thing: port 443 from the Client VPN's security group.
+
+From Grafana's pod, 19:22 UTC. The monitoring namespace has no network policy, so only the
+security group can stop it:
+grafana -> internal load balancer 10.0.8.111          BLOCKED (no connection in 5 s)
+grafana -> internal load balancer 10.0.8.163          BLOCKED (no connection in 5 s)
+grafana -> internal load balancer 10.0.8.4            BLOCKED (no connection in 5 s)
+grafana -> Kubernetes API 10.0.45.29                  CONNECTED
+grafana -> public HTTPS (public.ecr.aws)              CONNECTED
+
+From the public web pod, 19:21 UTC. Its network policy blocks this too:
+web -> internal load balancer, all three addresses    BLOCKED (no connection in 5 s)
+web -> public HTTPS (public.ecr.aws)                  CONNECTED
+
+From a laptop on the VPN, 19:21 UTC:
+ArgoCD        HTTP 200
+Grafana       HTTP 302 (to its sign-in page)
+staff site    HTTP 302
+
+All targets of both load balancers were healthy, and all 18 ArgoCD Applications were Synced and Healthy.

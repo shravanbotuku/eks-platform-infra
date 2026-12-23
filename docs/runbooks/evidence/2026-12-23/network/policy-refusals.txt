@@ -1,0 +1,15 @@
+# Two things the cluster refuses, server dry run (nothing is created)
+2026-12-23T18:16:48Z
+
+## A Service of type NodePort, which would open a port on every node
+error: failed to create NodePort service: admission webhook "vpol.validate.kyverno.svc-fail-3da23514" denied the request: Policy restrict-service-types failed: Only ClusterIP Services are allowed; expose an app through an Ingress.
+
+## The policies that did it
+NAME                            AGE     READY
+disallow-latest-tag             7h57m   true
+disallow-privilege-escalation   7h57m   true
+require-read-only-root-fs       7h57m   true
+require-requests-limits         7h57m   true
+require-run-as-non-root         7h57m   true
+restrict-external-ingress       7h57m   true
+restrict-service-types          7h57m   true

@@ -1,6 +1,7 @@
 # Architecture
 
-Status: final design, not yet built. Values are defaults for the `dev` environment and are all
+Status: built and running in `dev` since 23 December 2026. What was measured is in the
+[rebuild log](runbooks/rebuild-log.md). Values are defaults for the `dev` environment and are all
 variables, so anyone can clone the repo and set their own. Numbers in the README come only from real runs.
 
 ## 1. Goals
@@ -86,8 +87,7 @@ terraform/
     network/ eks-cluster/ karpenter/ argocd/ addon-roles/ service-registry/ dns-zone/
     postgres-database/ tenant/
 scripts/              preflight.sh, validate-all.sh, check-names.sh, teardown-check.sh, cluster-cleanup.sh
-docs/                 architecture.md, PLAN.md, later adr/, runbooks/, images/
-evidence/             logs and screenshots from real runs
+docs/                 architecture.md, PLAN.md, runbooks/ (with evidence/ from real runs), images/
 ```
 
 ### eks-platform-gitops
@@ -180,7 +180,7 @@ Terraform part in CI.
 | Public subnets | `10.0.0.0/24`, `10.0.1.0/24`, `10.0.2.0/24` | Only ALB and NAT live here |
 | Private subnets | `10.0.16.0/20`, `10.0.32.0/20`, `10.0.48.0/20` | Nodes and pods; VPC CNI gives each pod a VPC IP, so these are large |
 | Internal load balancer subnets | `10.0.8.0/26`, `10.0.8.64/26`, `10.0.8.128/26` | Only the internal ALB. Pods filter by source range, so the ALB needs ranges no pod shares (ADR 20) |
-| Database subnets | `10.0.4.0/24`, `10.0.5.0/24`, `10.0.6.0/24` | Reserved, no internet route |
+| Database subnets | `10.0.4.0/24`, `10.0.5.0/24`, `10.0.6.0/24` | PostgreSQL only, no internet route |
 | Free | `10.0.64.0/18` and up | Kept for later (more subnets, custom pod networking) |
 | Kubernetes services | `172.16.0.0/16` | Set explicitly; outside the VPC range |
 | NAT | 1 gateway (`one_nat_per_az = false`) | Lab cost; production sets `true` |
@@ -200,12 +200,12 @@ cluster-unique, so Karpenter never picks up another cluster's subnets.
 | Public (1, shared) | `0.0.0.0/0` to internet gateway | External ALB, NAT gateway |
 | Private (1 per AZ) | `0.0.0.0/0` to NAT gateway; S3 prefix list to S3 endpoint | Nodes, pods |
 | Internal load balancer (1, shared) | Local only | Internal ALB |
-| Database (1, shared) | Local only | Reserved |
+| Database (1, shared) | Local only | PostgreSQL |
 
 ### Traffic paths
 
 - **External:** internet, internet gateway, external ALB (public subnets), pods (private subnets).
-- **Internal:** a client inside the VPC or over the Client VPN, internal ALB (internal load balancer subnets), pods.
+- **Internal:** a client on the Client VPN, internal ALB (internal load balancer subnets), pods.
 - **Egress:** nodes and pods, NAT gateway, internet. ECR image layers go through the S3 endpoint instead.
 - Nothing in a private or database subnet has a public IP.
 
@@ -223,7 +223,7 @@ cluster-unique, so Karpenter never picks up another cluster's subnets.
 
 Both ALBs are created by the AWS Load Balancer Controller from Ingress objects; Terraform creates neither.
 A Kyverno policy allows `alb-external` only in namespaces labelled `exposure=external`, so an internal service
-cannot be published by mistake. In the lab, the internal path is verified from a pod inside the cluster.
+cannot be published by mistake. The internal path is used over the Client VPN.
 TCP/gRPC services can use an NLB (internal or external) through a `Service` of type `LoadBalancer`;
 documented, not built.
 
@@ -260,11 +260,13 @@ documented, not built.
 | Security group | Inbound allowed from | Port |
 |---|---|---|
 | External ALB SG | Internet (or allowlisted CIDRs) | 443, 80 (redirect) |
-| Internal ALB SG | VPC CIDR | 443, 80 (redirect) |
+| Internal ALB SG | Client VPN SG | 443 |
 | Node / pod SG | ALB SGs (app ports), cluster SG, itself | App ports, kubelet, node-to-node |
 | Database SG | Cluster SG (nodes and pods), Client VPN SG (administrators, dev) | DB port |
 
-The load balancer controller creates and links the ALB SGs; Terraform owns the node, pod and database SGs.
+The load balancer controller creates the external ALB's group. Terraform owns the others, including the internal ALB's
+(`terraform/argocd`). That one names the VPN's group, not an address range, because VPN traffic arrives from the private
+subnets, where the pods are too. Without a VPN the controller makes an open group for the internal ALB instead.
 
 ### North-south and east-west traffic
 
@@ -278,7 +280,7 @@ The load balancer controller creates and links the ALB SGs; Terraform owns the n
 
 ### Created by the network layer
 
-VPC, 9 subnets, 5 route tables, internet gateway, 1 NAT gateway and its Elastic IP, S3 gateway endpoint,
+VPC, 12 subnets, 6 route tables, internet gateway, 1 NAT gateway and its Elastic IP, S3 gateway endpoint,
 flow logs to a KMS-encrypted log group, locked default security group, database subnet NACL, WAF web ACL,
 ALB access-log bucket, and the network layer KMS key. Cost while up: about $0.045/hour for the
 NAT, about $0.01/hour for WAF, plus small log costs.
@@ -354,7 +356,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 | Cluster, system node group, EKS add-ons, access entries, IAM, Pod Identity, SQS and EventBridge | Terraform |
 | Karpenter chart, NodePool, EC2NodeClass, all other in-cluster objects | ArgoCD |
 
-### Upgrades and patching (runbook in `docs/runbooks/`)
+### Upgrades and patching (the plan; no Kubernetes version upgrade has been done yet)
 
 - **EKS version:** PR bumps the control plane, then the add-ons, then the system node group. Karpenter nodes
   follow by drift.
@@ -366,7 +368,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 ### Install
 
 - Terraform (`terraform/argocd/`) installs ArgoCD with Helm (pinned chart) and creates the root
-  Application. Nothing else. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
+  Application. It also makes the security group of the internal load balancer. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
   its own install, so it has one owner.
 - Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
   `argocd_ha = true` switches to HA (two replicas of server, repo-server, ApplicationSet controller and
@@ -380,7 +382,8 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
   generated inside the cluster (`argocd-initial-admin-secret`) and never enters Terraform state or Secrets Manager.
 - **Contract with gitops:** the root Application passes `environment`, `region`, `clusterName`, `vpcId`,
   `karpenterNodeRole`, `karpenterInterruptionQueue`, `gitopsRevision` (the branch or tag every child Application
-  follows) and `loadBalancerCidrs` (public and internal load balancer subnet ranges, never the private ones) as chart
+  follows) and `loadBalancerCidrs` (public and internal load balancer subnet ranges, never the private ones) and
+  `internalBalancerSecurityGroup`, among others (full list in `terraform/argocd/README.md`), as chart
   values to `root/`, so the gitops repository holds
   no cluster, network or account identifiers. The root Application is created only when
   `create_root_application = true`, after the gitops repository has its root chart.
@@ -544,7 +547,7 @@ Non-root, no privilege escalation, read-only root filesystem, requests and limit
 
 ## 12a. Application deployment
 
-Two synthetic lending applications, written for `dev` and not deployed yet:
+Two synthetic lending applications, both running in `dev`:
 
 | Application | Exposure | Services |
 |---|---|---|
@@ -608,17 +611,28 @@ The list is in [runbooks/rebuild.md](runbooks/rebuild.md#evidence).
 Between sessions only the state bucket, the image registry (a few cents) and the DNS zone with its certificate
 (about $0.50 a month) remain.
 
-## 15. Diagrams (planned, not drawn yet)
+## 15. Diagrams
 
-1. Overview: layers and owners.
-2. Network: VPC, subnets per AZ, NAT, endpoints, security groups.
-3. Compute: system nodes vs Karpenter nodes, taints, interruption flow.
-4. Request flow: internet to frontend to backend to database; VPC client to internal app.
-5. Onboarding: one tenant file to AWS side (Terraform) and cluster side (ArgoCD).
-6. GitOps: Git, ArgoCD app-of-apps, ApplicationSets, Kyverno admission.
-7. Delivery: PR checks, OIDC roles, approval gate, digest-bump flow.
+In [images/](images), as PNG and SVG:
 
-## 16. ADRs (docs/adr)
+Simple, used in the README:
+
+- [Architecture](images/architecture.png), [private access](images/private-access.png), [network](images/network.png),
+  [IAM](images/iam.png) and [network policies](images/network-policies.png)
+
+With every rule and address:
+
+- [Network](images/network-detail.png): subnets, routes and the chain of security groups.
+- [IAM](images/iam-detail.png): Pod Identity, and the limit in each workload role.
+- [Network policies](images/network-policies-detail.png): what one application namespace may reach.
+- [Admission](images/admission.png): the four gates before anything runs.
+- [Compute](images/compute.png): system and Karpenter nodes, and the life of a node.
+- [Terraform pipeline](images/terraform-delivery.png): the plan and apply roles, and the layers.
+- [Start-up](images/startup.png): Terraform, then the ArgoCD waves with their times.
+
+## 16. Decisions
+
+Each one is recorded here in short.
 
 1. Single account and us-east-1 for the reference environment.
 2. SSO, GitHub OIDC and Pod Identity: no IAM users or keys.
@@ -630,12 +644,12 @@ Between sessions only the state bucket, the image registry (a few cents) and the
 8. Pod Identity over IRSA.
 9. Tainted system node group plus Karpenter, over Cluster Autoscaler.
 10. ExternalDNS with a pluggable DNS provider.
-11. Apply through an approved GitHub workflow.
+11. Apply through a GitHub workflow started by hand from `main`, with no separate approval step.
 12. Signed images enforced at admission (decided, not built yet).
 13. One platform instance per environment (params folders), namespace per app, onboarded by one file.
 14. Ingress with the AWS Load Balancer Controller, no service mesh.
 15. Graviton system nodes.
-16. Three repositories: infra, gitops, apps.
+16. Separate repositories: infra, gitops, one per service, and one deploy repository per application.
 17. Own Terraform modules written as plain resources, no community registry modules.
 18. Private-only EKS API endpoint; operator access over Client VPN.
 19. ArgoCD is applied from an operator machine over the VPN, not by CI: a GitHub-hosted runner cannot reach the private API.
@@ -655,9 +669,9 @@ Between sessions only the state bucket, the image registry (a few cents) and the
 ## 17. Limits (stated in the README)
 
 Single AWS account for all environments (production would use one account per environment); only `dev` is applied; single NAT by default; no egress firewall or DNS
-filtering; no Transit Gateway or centralized egress; no service mesh or mTLS; no cluster backup or DR; lab sizing. Built to regulated controls, not certified compliant.
+filtering; no Transit Gateway or centralized egress; no service mesh or mTLS; no cluster backup or DR (the database has a tested one-day backup); no staff login; lab sizing. Built to regulated controls, not certified compliant.
 
 Designed but not built: image signing, SBOMs and admission-time signature checks; automatic digest bumps and
 promotion; a `tenants` Terraform root (per-application IAM access and secrets); log shipping from pods; per-application
-dashboards and alerts; pod readiness gates and a load-tested zero-downtime rollout; a public-ALB option for the admin
+dashboards and alerts; pod readiness gates; a public-ALB option for the admin
 UIs; upgrade and break-glass runbooks.
