@@ -11,7 +11,7 @@ resource "aws_security_group" "database" {
 # There is no outbound rule: a database has no reason to open connections.
 resource "aws_vpc_security_group_ingress_rule" "from_cluster" {
   security_group_id            = aws_security_group.database.id
-  description                  = "PostgreSQL from the cluster's nodes and pods"
+  description                  = "PostgreSQL from the cluster nodes and pods"
   referenced_security_group_id = var.cluster_security_group_id
   ip_protocol                  = "tcp"
   from_port                    = aws_db_instance.application.port
