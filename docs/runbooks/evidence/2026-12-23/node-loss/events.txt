@@ -1,0 +1,60 @@
+<nil>                  kube-system   Scheduled                        eks-pod-identity-agent-6dqrh                         Successfully assigned kube-system/eks-pod-identity-agent-6dqrh to ip-10-0-49-78.ec2.internal
+<nil>                  loan-portal   Scheduled                        web-67c4bf4c6d-9chzb                                 Successfully assigned loan-portal/web-67c4bf4c6d-9chzb to ip-10-0-47-221.ec2.internal
+<nil>                  kube-system   Scheduled                        ebs-csi-node-thrbj                                   Successfully assigned kube-system/ebs-csi-node-thrbj to ip-10-0-32-25.ec2.internal
+<nil>                  kube-system   Scheduled                        kube-proxy-zvkrk                                     Successfully assigned kube-system/kube-proxy-zvkrk to ip-10-0-49-78.ec2.internal
+<nil>                  loan-portal   Scheduled                        applications-api-6694b6f965-vq4g9                    Successfully assigned loan-portal/applications-api-6694b6f965-vq4g9 to ip-10-0-31-40.ec2.internal
+<nil>                  loan-portal   Scheduled                        web-54fccc64d-swclz                                  Successfully assigned loan-portal/web-54fccc64d-swclz to ip-10-0-47-221.ec2.internal
+<nil>                  loan-portal   Scheduled                        applications-api-6694b6f965-gpng6                    Successfully assigned loan-portal/applications-api-6694b6f965-gpng6 to ip-10-0-31-40.ec2.internal
+<nil>                  loan-portal   Scheduled                        web-67c4bf4c6d-zlmlc                                 Successfully assigned loan-portal/web-67c4bf4c6d-zlmlc to ip-10-0-47-221.ec2.internal
+2026-12-23T16:54:21Z   default       InstanceTerminating              ip-10-0-47-221.ec2.internal                          Instance is terminating
+2026-12-23T16:54:21Z   default       NodeNotReady                     ip-10-0-47-221.ec2.internal                          Node ip-10-0-47-221.ec2.internal status is now: NodeNotReady
+2026-12-23T16:54:21Z   loan-review   Evicted                          audit-67f94f89bf-jjvr8                               Evicted pod: Forceful Termination
+2026-12-23T16:54:21Z   default       TerminationGracePeriodExpiring   ip-10-0-47-221.ec2.internal                          All pods will be deleted by 2026-12-24T16:54:21Z
+2026-12-23T16:54:21Z   default       TerminatingOnInterruption        ip-10-0-47-221.ec2.internal                          Interruption triggered termination for the Node
+2026-12-23T16:54:21Z   loan-review   Evicted                          api-799c8f64dc-28gt7                                 Evicted pod: Forceful Termination
+2026-12-23T16:54:21Z   monitoring    Evicted                          prometheus-monitoring-kube-prometheus-prometheus-0   Evicted pod: Forceful Termination
+2026-12-23T16:54:21Z   default       InstanceTerminating              general-8tk4l                                        Instance is terminating
+2026-12-23T16:54:21Z   default       TerminatingOnInterruption        general-8tk4l                                        Interruption triggered termination for the NodeClaim
+2026-12-23T16:54:21Z   default       TerminationGracePeriodExpiring   general-8tk4l                                        All pods will be deleted by 2026-12-24T16:54:21Z
+2026-12-23T16:54:21Z   loan-portal   Evicted                          web-54fccc64d-ldb2c                                  Evicted pod: Forceful Termination
+2026-12-23T16:54:21Z   loan-review   Evicted                          decision-engine-6649fdf878-vbs68                     Evicted pod: Forceful Termination
+2026-12-23T16:54:25Z   loan-portal   Evicted                          web-54fccc64d-swclz                                  Evicted pod: Forceful Termination
+2026-12-23T16:54:26Z   default       DisruptionBlocked                ip-10-0-31-40.ec2.internal                           Pdb prevents pod evictions (PodDisruptionBudget=[loan-portal/web])
+2026-12-23T16:54:26Z   default       DisruptionBlocked                general-8tk4l                                        Node is deleting or marked for deletion
+2026-12-23T16:54:26Z   default       DisruptionBlocked                general-ppcql                                        Nodeclaim does not have an associated node
+2026-12-23T16:54:26Z   default       DisruptionBlocked                ip-10-0-47-221.ec2.internal                          Node is deleting or marked for deletion
+2026-12-23T16:54:26Z   default       DisruptionBlocked                general-s7gbq                                        Pdb prevents pod evictions (PodDisruptionBudget=[loan-portal/web])
+2026-12-23T16:54:26Z   default       Launched                         general-ppcql                                        Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+2026-12-23T16:54:29Z   default       Launched                         general-62prn                                        Status condition transitioned, Type: Launched, Status: Unknown -> True, Reason: Launched
+2026-12-23T16:54:35Z   loan-review   Evicted                          api-799c8f64dc-fmlg7                                 Evicted pod: Forceful Termination
+2026-12-23T16:54:36Z   default       DisruptionBlocked                general-62prn                                        Nodeclaim does not have an associated node
+2026-12-23T16:54:43Z   loan-review   TaintManagerEviction             api-799c8f64dc-fmlg7                                 Cancelling deletion of Pod loan-review/api-799c8f64dc-fmlg7
+2026-12-23T16:54:43Z   loan-review   TaintManagerEviction             api-799c8f64dc-28gt7                                 Cancelling deletion of Pod loan-review/api-799c8f64dc-28gt7
+2026-12-23T16:54:43Z   loan-review   TaintManagerEviction             audit-67f94f89bf-jjvr8                               Cancelling deletion of Pod loan-review/audit-67f94f89bf-jjvr8
+2026-12-23T16:54:43Z   loan-review   TaintManagerEviction             decision-engine-6649fdf878-vbs68                     Cancelling deletion of Pod loan-review/decision-engine-6649fdf878-vbs68
+2026-12-23T16:54:43Z   loan-portal   TaintManagerEviction             web-54fccc64d-swclz                                  Cancelling deletion of Pod loan-portal/web-54fccc64d-swclz
+2026-12-23T16:54:43Z   loan-portal   TaintManagerEviction             web-54fccc64d-ldb2c                                  Cancelling deletion of Pod loan-portal/web-54fccc64d-ldb2c
+2026-12-23T16:54:48Z   default       Registered                       general-ppcql                                        Status condition transitioned, Type: Registered, Status: Unknown -> True, Reason: Registered
+2026-12-23T16:54:52Z   default       RegisteredNode                   ip-10-0-49-78.ec2.internal                           Node ip-10-0-49-78.ec2.internal event: Registered Node ip-10-0-49-78.ec2.internal in Controller
+2026-12-23T16:54:53Z   default       Registered                       general-62prn                                        Status condition transitioned, Type: Registered, Status: Unknown -> True, Reason: Registered
+2026-12-23T16:54:56Z   default       DisruptionBlocked                ip-10-0-32-25.ec2.internal                           Node isn't initialized
+2026-12-23T16:54:56Z   default       DisruptionBlocked                ip-10-0-49-78.ec2.internal                           Node isn't initialized
+2026-12-23T16:54:57Z   default       RegisteredNode                   ip-10-0-32-25.ec2.internal                           Node ip-10-0-32-25.ec2.internal event: Registered Node ip-10-0-32-25.ec2.internal in Controller
+2026-12-23T16:55:02Z   loan-review   TaintManagerEviction             audit-67f94f89bf-j6ff7                               Cancelling deletion of Pod loan-review/audit-67f94f89bf-j6ff7
+2026-12-23T16:55:02Z   loan-review   TaintManagerEviction             api-799c8f64dc-l4r4b                                 Cancelling deletion of Pod loan-review/api-799c8f64dc-l4r4b
+2026-12-23T16:55:02Z   loan-portal   TaintManagerEviction             web-54fccc64d-x4gqg                                  Cancelling deletion of Pod loan-portal/web-54fccc64d-x4gqg
+2026-12-23T16:55:07Z   monitoring    TaintManagerEviction             prometheus-monitoring-kube-prometheus-prometheus-0   Cancelling deletion of Pod monitoring/prometheus-monitoring-kube-prometheus-prometheus-0
+2026-12-23T16:55:52Z   default       RemovingNode                     ip-10-0-47-221.ec2.internal                          Node ip-10-0-47-221.ec2.internal event: Removing Node ip-10-0-47-221.ec2.internal from Controller
+2026-12-23T16:56:53Z   default       TerminationGracePeriodExpiring   general-ppcql                                        All pods will be deleted by 2026-12-24T16:56:53Z
+2026-12-23T16:56:53Z   default       DisruptionBlocked                ip-10-0-31-40.ec2.internal                           Pdb prevents pod evictions (PodDisruptionBudget=[loan-review/api])
+2026-12-23T16:56:53Z   default       TerminationGracePeriodExpiring   ip-10-0-49-78.ec2.internal                           All pods will be deleted by 2026-12-24T16:56:53Z
+2026-12-23T16:56:53Z   default       DisruptionTerminating            ip-10-0-49-78.ec2.internal                           Disrupting Node: Underutilized
+2026-12-23T16:56:53Z   default       DisruptionBlocked                general-s7gbq                                        Pdb prevents pod evictions (PodDisruptionBudget=[loan-review/api])
+2026-12-23T16:56:53Z   default       DisruptionBlocked                general-ppcql                                        Node is deleting or marked for deletion
+2026-12-23T16:56:53Z   default       DisruptionBlocked                general-62prn                                        Node is nominated for a pending pod
+2026-12-23T16:56:53Z   default       DisruptionTerminating            general-ppcql                                        Disrupting NodeClaim: Underutilized
+2026-12-23T16:57:03Z   default       DisruptionBlocked                ip-10-0-32-25.ec2.internal                           Node is nominated for a pending pod
+2026-12-23T16:57:03Z   default       DisruptionBlocked                ip-10-0-49-78.ec2.internal                           Node is deleting or marked for deletion
+2026-12-23T16:57:14Z   default       NodeNotReady                     ip-10-0-49-78.ec2.internal                           Node ip-10-0-49-78.ec2.internal status is now: NodeNotReady
+2026-12-23T16:57:15Z   default       InstanceTerminating              general-ppcql                                        Instance is terminating
+2026-12-23T16:57:15Z   default       InstanceTerminating              ip-10-0-49-78.ec2.internal                           Instance is terminating

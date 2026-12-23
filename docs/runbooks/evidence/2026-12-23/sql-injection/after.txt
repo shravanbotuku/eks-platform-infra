@@ -1,0 +1,12 @@
+# 2026-12-23T17:19:10Z  status  seconds  attack
+403  1.101296  ' OR '1'='1
+403  0.885301  ' OR 1=1 --
+403  0.871395  1; DROP TABLE applications; --
+403  0.856185  ' UNION SELECT username, password FROM users --
+403  0.871690  1' AND SLEEP(5) --
+403  0.883103  '; SELECT pg_sleep(5); --
+403  0.864906  admin'--
+403  0.862859  1' AND 1=CAST((SELECT version()) AS int) --
+403  0.858976  ' UNION SELECT table_name, NULL FROM information_schema.tables --
+403  0.868941  1' ORDER BY 10 --
+# normal requests: home 200 unknown id 404

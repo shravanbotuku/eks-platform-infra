@@ -194,6 +194,51 @@ Copy this block for each one, newest last.
 - **Result:** restarting web under steady public traffic failed 16 of 688 requests before the fix and 0 of 687 after
   it. See `evidence/2026-12-23/graceful-shutdown/summary.md`. The scale-down itself was not repeated.
 
+### Losing the node that held both web pods did not drop a request
+
+- **Stage and step:** 2, resilience test, 2026-12-23
+- **What I saw:** the spot instance holding both web pods, both loan-review api pods, the only audit pod and Prometheus
+  was terminated through AWS. 590 public checks over the next minutes, 0 failed. Every service was fully back in about
+  58 seconds; a replacement node was usable at about 41 seconds.
+- **Evidence:** `evidence/2026-12-23/node-loss/summary.md`, `result.json`, before/after screenshots.
+- **Cause:** AWS announced the termination, so Karpenter moved the pods in order while the old ones kept serving (the
+  20 s shutdown wait helps here too).
+- **Limit:** a sudden crash gives no warning and was not tested. audit has one pod and was interrupted for about 55 s.
+  Some services still keep both pods on one node, because the chart only prefers to spread them.
+
+### All loan data was deleted and restored from the backup
+
+- **Stage and step:** 2, recovery test, 2026-12-23
+- **What I saw:** the application's own database user deleted all 42 applications and the decision. Restoring to the
+  moment before the delete, into a second database, brought back every row and column, including one application sent
+  seconds before the delete. Total time delete to data back: 27 min 18 s (5 min 45 s waiting for the backup to catch up,
+  20 min 43 s for AWS to create the second database, 34 s to compare and copy back).
+- **Evidence:** `evidence/2026-12-23/data-restore/summary.md`, `timeline.txt`, the before/after checksums. No service
+  lost a pod during the restore (`grafana-pods-stayed-ready.jpg`).
+- **Limit:** the delete was planned, so recovery started at once; backups are kept 1 day and there is no standby; this
+  does not test losing the region or the account. The audit trail was untouched (separate service, own database user).
+
+### The firewall let SQL injection through, now blocks it and alerts
+
+- **Stage and step:** 2, security test, 2026-12-23
+- **What I saw:** ten classic SQL injection attempts on the public status page all passed the firewall (the application
+  refused them). After adding the AWS managed SQL injection rules, all ten were blocked (403) and eight ordinary
+  applications still went through. A CloudWatch alarm emailed within the same minute, 92 s after the first attempt.
+- **Evidence:** `evidence/2026-12-23/sql-injection/summary.md`, `before.txt`, `after.txt`, `real-customers.txt`,
+  `alert-email.txt` (PR 33).
+- **Limit:** form submissions (POST) and rule-evasion attempts were not tested.
+
+### The public pod is boxed in: controls checked from inside
+
+- **Stage and step:** 2, security test, 2026-12-23
+- **What I saw:** read-only checks from inside the real public web pod. It had no Kubernetes API token, and could not
+  reach the database (5432), the internal loan-review api (80), or the EKS Pod Identity agent, and had no AWS or secret
+  variables in its environment. The allowed path still worked: applications-api reached the loan-review api on the same
+  call web was refused.
+- **Evidence:** `evidence/2026-12-23/security/checks.txt`, `summary.md`.
+- **Limit:** this checks the controls hold; it is not a full attacker moving from one foothold to the next, and it does
+  not cover controls that depend on a person (pull-request review, apply approval) or staff login (none yet; VPN only).
+
 ## What was proven
 
 - An application went from the public page through scoring and staff approval back to the public status page, with an
@@ -204,3 +249,9 @@ Copy this block for each one, newest last.
 - web scaled on CPU from 2 to 6 pods and back, with 78,595 requests from inside the cluster and none failed
   (`load-test/comparison.md`). This did not test the firewall, the load balancer or adding nodes.
 - Both web pods were replaced under steady public traffic with no failed request (`graceful-shutdown/summary.md`).
+- Terminating the node that held both web pods dropped no request in this test (`node-loss/summary.md`).
+- All loan data was deleted and fully restored from the AWS backup in 27 min 18 s (`data-restore/summary.md`).
+- The firewall now blocks SQL injection and emails on a burst, without blocking ordinary applications
+  (`sql-injection/summary.md`).
+- From inside the public web pod there was no token, no route to the database or internal api, and no AWS credentials;
+  the one allowed path still worked (`security/summary.md`).

@@ -1,0 +1,16 @@
+2026-12-23T17:02:16Z  prepared: applications 41 4d58c60837d8567d76a08bf874163263; decisions 1 39c41cb04429b9759775a588dcf440b2; audit events 42
+2026-12-23T17:02:36Z  one more application sent; applications 42 04a2c0ef8f78114ccb77d918f82b27da; decisions 1 39c41cb04429b9759775a588dcf440b2; its status page: 200
+2026-12-23T17:02:44Z  DELETED; last good moment 2026-12-23T17:02:41Z
+2026-12-23T17:02:54Z  status page of the last application now: 404
+2026-12-23T17:03:00Z  recovery started
+2026-12-23T17:08:45Z  backup reaches the last good moment (up to 2026-12-23T17:05:13+00:00)
+2026-12-23T17:08:57Z  restore into a second database asked for
+2026-12-23T17:08:59Z  second database: creating
+2026-12-23T17:18:14Z  second database: configuring-enhanced-monitoring
+2026-12-23T17:19:27Z  second database: backing-up
+2026-12-23T17:28:15Z  second database: modifying
+2026-12-23T17:29:28Z  second database: available
+2026-12-23T17:29:43Z  second database holds exactly the data from before the delete
+2026-12-23T17:30:02Z  data copied back; status page of the last application: 200
+2026-12-23T17:30:02Z  RECOVERED: every row and column is the same as before the delete
+2026-12-23T17:33:12Z  temporary database is being deleted
