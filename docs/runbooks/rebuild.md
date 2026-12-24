@@ -16,10 +16,10 @@ and the Client VPN repository (us-east-1 list prices). Check them again before y
 | What | Per hour |
 |---|---|
 | Platform, including the database | about $0.31 to $0.34 |
-| Client VPN, one connection | about $0.155 ($0.105 with nobody connected) |
-| **Everything up** | **about $0.47 to $0.50** |
+| Client VPN, two endpoints, one connection | about $0.26 ($0.21 with nobody connected) |
+| **Everything up** | **about $0.57 to $0.60** |
 
-Left on for a month that is roughly $350. **Take it down at the end of every working day**,
+Left on for a month that is roughly $430. **Take it down at the end of every working day**,
 finished or not, and bring it up again the next day. Digests already merged stay in git, so those services come back;
 database data does not survive. Between sessions about $0.50 a month
 remains for the DNS zone, a few cents for images, and $0.40 a month for each hand-made secret you keep.
@@ -195,12 +195,12 @@ scripts/argocd.sh dev destroy
 
 **6. Destroy the rest, one at a time, in this order.**
 
-| Order | Repository | Workflow `terraform-destroy`, root |
-|---|---|---|
-| 1 | `eks-platform-infra` | `database` |
-| 2 | `terraform-aws-client-vpn-sso` | `vpn` |
-| 3 | `eks-platform-infra` | `cluster` |
-| 4 | `eks-platform-infra` | `network` |
+| Order | Repository | Workflow | Root |
+|---|---|---|---|
+| 1 | `eks-platform-infra` | `terraform-destroy` | `database` |
+| 2 | `terraform-aws-client-vpn-sso` | `terraform-apply`, action `destroy` | `vpn` |
+| 3 | `eks-platform-infra` | `terraform-destroy` | `cluster` |
+| 4 | `eks-platform-infra` | `terraform-destroy` | `network` |
 
 The database and the VPN go first because their security groups refer to each other and to the cluster's. Disconnect
 the VPN client before destroying `vpn`. Keep `dns` and `registry`.
