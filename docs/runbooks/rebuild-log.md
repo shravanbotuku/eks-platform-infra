@@ -27,6 +27,10 @@ not an entry.
 | Stage 2, decision-engine, merge to both pods ready (100 s, includes a new node) | 2026-12-23 12:47:43 UTC | 12:49:23 UTC |
 | Load test, run 1 (web limited to 3 pods) | 2026-12-23 14:35:32 UTC | 14:44:32 UTC |
 | Load test, run 2 (web limited to 6 pods) | 2026-12-23 15:35:32 UTC | 15:44:32 UTC |
+| Teardown, database (workflow run) | 2026-12-23 20:26:47 UTC | 20:29:21 UTC |
+| Teardown, vpn (workflow run) | 2026-12-23 20:30:21 UTC | 20:36:11 UTC |
+| Teardown, cluster (workflow run) | 2026-12-23 20:36:41 UTC | 20:51:39 UTC |
+| Teardown, network (workflow run) | 2026-12-23 20:51:58 UTC | 20:54:19 UTC |
 
 ## Problems
 
@@ -239,6 +243,23 @@ Copy this block for each one, newest last.
 - **Evidence:** `evidence/2026-12-23/security/checks.txt`, `summary.md`.
 - **Limit:** this checks the controls hold; it is not a full attacker moving from one foothold to the next, and it does
   not cover controls that depend on a person (pull-request review, apply approval) or staff login (none yet; VPN only).
+
+### The cleanup script got stuck on the monitoring namespace
+
+- **Stage and step:** teardown, steps 1 to 4 (cluster cleanup), 2026-12-23
+- **What I saw:** the `monitoring` namespace stayed in `Terminating` for about 6 minutes, until it was released by hand.
+- **Evidence:** `Some content in the namespace has finalizers remaining: monitoring.coreos.com/status-cleanup in 2 resource instances`
+- **Cause:** the script deleted the whole namespace at once. The operator that has to release the Prometheus and
+  Alertmanager objects runs in that namespace and was deleted before them.
+- **Fix:** removed the two finalizers by hand. The script now deletes both objects first, while the operator is running, and
+  removes the finalizer itself if the operator is already gone. Tested with stand-in commands, not yet on a real cluster.
+
+### Karpenter's instance profile was left behind
+
+- **Stage and step:** teardown, final check, 2026-12-23
+- **What I saw:** `teardown-check.sh` listed one instance profile after everything else was gone. It is free.
+- **Cause:** Karpenter creates it for its node class. The script deleted the node pool but not the node class.
+- **Fix:** the script now deletes the node class last, so Karpenter can remove the profile. Not yet tested on a real cluster.
 
 ## What was proven
 
