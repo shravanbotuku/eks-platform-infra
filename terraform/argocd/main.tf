@@ -37,6 +37,9 @@ module "argocd" {
     # The security group of the internal load balancer (empty: the controller makes an open one).
     internalBalancerSecurityGroup = join("", aws_security_group.internal_balancer[*].id)
 
+    # The security group of Grafana's own load balancer (empty: Grafana uses the internal one).
+    dashboardsBalancerSecurityGroup = join("", aws_security_group.dashboards_balancer[*].id)
+
     # Whether to fetch the GitHub login secret for ArgoCD.
     argocdGithubLogin = local.dns_zone_name != null && var.argocd_admin_github_user_id != null
 
