@@ -217,11 +217,15 @@ cluster-unique, so Karpenter never picks up another cluster's subnets.
 | IngressClass | `alb-external` | `alb-internal` |
 | IngressGroup | `external` (one shared ALB) | `internal` (one shared ALB) |
 | Reachable from | Internet (optionally allowlisted CIDRs) | VPC only |
-| Workloads | External applications | Internal applications, ArgoCD and Grafana, reached over the Client VPN |
+| Workloads | External applications | Internal applications and ArgoCD, reached over the platform VPN |
 | DNS | Public records via ExternalDNS | The same public zone; the names resolve to private addresses, reachable only over the VPN |
 | TLS | ACM wildcard | The same ACM wildcard |
 
-Both ALBs are created by the AWS Load Balancer Controller from Ingress objects; Terraform creates neither.
+**A third one for Grafana, where developers have a VPN of their own (dev).** Developers need the dashboards and nothing
+else that is internal. A security group rule opens everything behind a load balancer, so Grafana gets its own
+(`alb-dashboards`, internal, same subnets), which both VPNs reach. Without it, Grafana shares the internal ALB.
+
+The ALBs are created by the AWS Load Balancer Controller from Ingress objects; Terraform creates none of them.
 A Kyverno policy allows `alb-external` only in namespaces labelled `exposure=external`, so an internal service
 cannot be published by mistake. The internal path is used over the Client VPN.
 TCP/gRPC services can use an NLB (internal or external) through a `Service` of type `LoadBalancer`;
@@ -260,12 +264,13 @@ documented, not built.
 | Security group | Inbound allowed from | Port |
 |---|---|---|
 | External ALB SG | Internet (or allowlisted CIDRs) | 443, 80 (redirect) |
-| Internal ALB SG | Client VPN SG | 443 |
+| Internal ALB SG | Platform VPN SG | 443 |
+| Dashboards ALB SG | Platform and developers VPN SGs | 443 |
 | Node / pod SG | ALB SGs (app ports), cluster SG, itself | App ports, kubelet, node-to-node |
 | Database SG | Cluster SG (nodes and pods), Client VPN SG (administrators, dev) | DB port |
 
-The load balancer controller creates the external ALB's group. Terraform owns the others, including the internal ALB's
-(`terraform/argocd`). That one names the VPN's group, not an address range, because VPN traffic arrives from the private
+The load balancer controller creates the external ALB's group. Terraform owns the others, including the internal and
+dashboards ALBs' (`terraform/argocd`). Those name the VPN's group, not an address range, because VPN traffic arrives from the private
 subnets, where the pods are too. Without a VPN the controller makes an open group for the internal ALB instead.
 
 ### North-south and east-west traffic
@@ -368,7 +373,7 @@ Transit Gateway and centralized egress, IPv6, VPN or Direct Connect.
 ### Install
 
 - Terraform (`terraform/argocd/`) installs ArgoCD with Helm (pinned chart) and creates the root
-  Application. It also makes the security group of the internal load balancer. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
+  Application. It also makes the security groups of the internal and dashboards load balancers. ArgoCD upgrades are Terraform PRs with a reviewed plan; ArgoCD does not manage
   its own install, so it has one owner.
 - Runs on system nodes (tolerates `CriticalAddonsOnly`). Single replica per component in the lab;
   `argocd_ha = true` switches to HA (two replicas of server, repo-server, ApplicationSet controller and

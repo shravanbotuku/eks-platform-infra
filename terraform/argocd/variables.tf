@@ -69,3 +69,8 @@ variable "vpn_security_group_names" {
   description = "Security groups of the Client VPNs, the only sources the internal load balancer accepts. Empty: any address that can reach it."
   type        = list(string)
 }
+
+variable "dashboards_vpn_security_group_names" {
+  description = "Security groups of the Client VPNs that may reach Grafana, on a load balancer of its own. Empty: Grafana shares the internal load balancer."
+  type        = list(string)
+}
