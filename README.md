@@ -230,7 +230,7 @@ connection into the VPC such as a Client VPN (this repository does not create on
 | ArgoCD to all platform services synced | 9 min 29 s |
 | Database | about 11 min, and the first run failed on its last rule |
 
-It costs about $0.50 an hour with the VPN, roughly $350 for a month (an estimate from list prices). It is made to
+It costs about $0.60 an hour with the VPN, roughly $430 for a month (an estimate from list prices). It is made to
 be taken down and rebuilt, so it costs money only while it runs.
 
 The reasons behind the design, with 23 recorded decisions, are in [docs/architecture.md](docs/architecture.md).

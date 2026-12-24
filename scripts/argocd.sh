@@ -38,7 +38,7 @@ bucket="$(terraform -chdir=terraform/bootstrap output -raw state_bucket_name)"
 
 # Fails early, with a clear reason, if the VPN is not connected.
 endpoint="$(aws eks describe-cluster --name "${cluster}" --region "${region}" --query cluster.endpoint --output text)"
-if ! curl --silent --insecure --max-time 8 --output /dev/null "${endpoint}/healthz"; then
+if ! curl --silent --insecure --max-time 8 "${endpoint}/healthz" >/dev/null; then
   echo "Cannot reach ${cluster}'s API. Connect the Client VPN first (see the client-vpn project)." >&2
   exit 1
 fi
