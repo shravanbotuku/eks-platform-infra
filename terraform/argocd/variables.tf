@@ -65,7 +65,7 @@ variable "enable_waf" {
   type        = bool
 }
 
-variable "vpn_security_group_name" {
-  description = "Security group of the Client VPN, the only source the internal load balancer accepts. null: any address that can reach it."
-  type        = string
+variable "vpn_security_group_names" {
+  description = "Security groups of the Client VPNs, the only sources the internal load balancer accepts. Empty: any address that can reach it."
+  type        = list(string)
 }

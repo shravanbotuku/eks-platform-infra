@@ -7,7 +7,7 @@ ArgoCD at it. Nothing else: ArgoCD manages every other object in the cluster, bu
 |---|---|
 | Helm release `argocd` (chart `argo-cd`, pinned) | ArgoCD in the `argocd` namespace, on the system nodes (label `node-role=system`, tolerates `CriticalAddonsOnly`). Sign-in with GitHub when configured (below), plus the local admin; notifications are off. |
 | Helm release `argocd-root` (chart `argocd-apps`, pinned) | The root Application: automated sync with prune and self-heal, server-side apply. Created only when `create_root_application = true`. |
-| Security group `platform-<env>-internal-balancer` | Lets only the Client VPN reach the internal load balancer, on port 443. Created only when `vpn_security_group_name` is set. |
+| Security group `platform-<env>-internal-balancer` | Lets only the Client VPNs in `vpn_security_group_names` reach the internal load balancer, on port 443. Not created when the list is empty. |
 
 Cost: $0. It uses the existing system nodes; a security group is free.
 
