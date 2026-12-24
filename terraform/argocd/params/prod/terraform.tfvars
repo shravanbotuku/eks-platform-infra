@@ -20,4 +20,4 @@ argocd_admin_github_user_id = null
 # Same value as in terraform/network/params/prod: that root creates the firewall, this one hands it to gitops.
 enable_waf = true
 
-vpn_security_group_name = null # no VPN in prod
+vpn_security_group_names = [] # no VPN in prod

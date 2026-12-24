@@ -21,5 +21,6 @@ argocd_admin_github_user_id = "358654615" # shravanbotuku; find yours at https:/
 # Same value as in terraform/network/params/dev: that root creates the firewall, this one hands it to gitops.
 enable_waf = true
 
-# Only people on the Client VPN reach the internal load balancer (ArgoCD, Grafana, internal applications).
-vpn_security_group_name = "client-vpn-dev-platform-vpn"
+# Only people on these Client VPNs reach the internal load balancer (ArgoCD, Grafana, internal applications).
+# Each tool still asks for its own sign-in. Developers get these web pages, but not the cluster API.
+vpn_security_group_names = ["client-vpn-dev-platform-vpn", "client-vpn-dev-developers-vpn"]
