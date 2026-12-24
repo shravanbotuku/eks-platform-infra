@@ -81,6 +81,19 @@ wait_until_gone "load balancers" aws elbv2 describe-load-balancers --region "${r
   --query "LoadBalancers[?VpcId=='${vpc}'].LoadBalancerName" --output text
 
 echo "3. Monitoring disks"
+# Prometheus and Alertmanager carry a finalizer that only their operator removes. The operator runs in
+# the same namespace, so delete them while it is still there, or the namespace never finishes deleting.
+for kind in prometheuses.monitoring.coreos.com alertmanagers.monitoring.coreos.com; do
+  [ -n "$(find_object crd "${kind}")" ] || continue
+  objects="$(kubectl -n monitoring get "${kind}" -o name)"
+  for object in ${objects}; do
+    if ! kubectl -n monitoring delete "${object}" --ignore-not-found --timeout=60s; then
+      # The operator is already gone, for example after a run that stopped half way.
+      echo "   nobody left to release ${object}, removing its finalizer"
+      kubectl -n monitoring patch "${object}" --type=merge -p '{"metadata":{"finalizers":null}}'
+    fi
+  done
+done
 kubectl delete namespace monitoring --ignore-not-found --timeout="${wait_seconds}s"
 # Volumes of a "Retain" class stay on purpose; teardown-check.sh lists them.
 wait_until_gone "volumes" kubectl get pv \
@@ -95,6 +108,10 @@ done
 if [ -n "$(find_object crd nodepools.karpenter.sh)" ]; then
   kubectl delete nodepool --all --timeout="${wait_seconds}s"
   wait_until_gone "Karpenter nodes" kubectl get nodeclaims -o name
+fi
+# Karpenter made the nodes' instance profile itself. It removes it when the node class is deleted.
+if [ -n "$(find_object crd ec2nodeclasses.karpenter.k8s.aws)" ]; then
+  kubectl delete ec2nodeclasses.karpenter.k8s.aws --all --timeout="${wait_seconds}s"
 fi
 
 echo

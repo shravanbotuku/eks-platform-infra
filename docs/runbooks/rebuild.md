@@ -2,8 +2,8 @@
 
 How to bring the whole platform up, prove it works, and remove it again.
 
-> The bring-up was run on 23 December 2026: see the [log](rebuild-log.md) for timings and what broke. The platform is still
-> up, so "Take it down" has not been run for this build yet. Where a step behaves differently, fix the runbook in the same session.
+> Both directions were run on 23 December 2026: see the [log](rebuild-log.md) for timings and what broke. Where a step
+> behaves differently, fix the runbook in the same session.
 
 Commands are for Git Bash. Repositories are cloned side by side. "Run the workflow" means: GitHub, the repository,
 **Actions**, pick the workflow, **Run workflow** on `main`.
@@ -180,7 +180,7 @@ The order matters. Things the cluster created (load balancers, disks, Karpenter 
 remove them while the cluster can still clean up after them. Keep the VPN connected for steps 1 to 5.
 
 **1 to 4. Run the cleanup script.** It stops ArgoCD from putting things back, then removes the load balancers and
-their DNS records, the monitoring disks, the applications and the Karpenter nodes, and waits for each. It asks you to
+their DNS records, the monitoring disks, the applications, the Karpenter nodes and their instance profile, and waits for each. It asks you to
 type the environment name. If a step times out, fix the cause and run it again.
 
 ```bash
